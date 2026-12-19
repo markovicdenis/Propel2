@@ -8,6 +8,7 @@
 
 namespace Propel\Runtime\Connection;
 
+use Propel\Runtime\Connection\Exception\ConnectionException;
 use Throwable;
 
 /**
@@ -21,24 +22,35 @@ trait TransactionTrait
      *
      * In case you want the transaction to rollback just throw an Throwable of any type.
      *
+     * The callable runs only once the transaction has begun. A failed rollback does not replace the callable's error.
+     *
      * @param callable $callable A callable to be wrapped in a transaction
      *
+     * @throws \Propel\Runtime\Connection\Exception\ConnectionException When the transaction cannot begin or commit.
      * @throws Throwable Re-throws a possible <code>Throwable</code> triggered by the callable.
      *
      * @return mixed Returns the result of the callable.
      */
     public function transaction(callable $callable)
     {
-        $this->beginTransaction();
+        if (!$this->beginTransaction()) {
+            throw new ConnectionException('Could not begin a transaction.');
+        }
 
         try {
             $result = $callable();
 
-            $this->commit();
+            if (!$this->commit()) {
+                throw new ConnectionException('Could not commit the transaction.');
+            }
 
             return $result;
         } catch (Throwable $e) {
-            $this->rollBack();
+            try {
+                $this->rollBack();
+            } catch (Throwable) {
+                // The first error explains the failure. The rollback can fail after it, for example because a failed commit already ended the transaction.
+            }
 
             throw $e;
         }

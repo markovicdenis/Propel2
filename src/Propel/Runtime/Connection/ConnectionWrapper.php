@@ -9,12 +9,15 @@
 namespace Propel\Runtime\Connection;
 
 use PDOException;
+use Propel\Runtime\Connection\Exception\ConnectionException;
 use Propel\Runtime\Connection\Exception\RollbackException;
+use Propel\Runtime\Connection\Exception\TransactionLostException;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
 use Propel\Runtime\Exception\InvalidArgumentException;
 use Propel\Runtime\Propel;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 use function constant;
 use function count;
@@ -35,6 +38,8 @@ use function sprintf;
  * getNestedTransactionDepth() and isInTransaction() and the fact that beginTransaction()
  * will no longer throw a PDOException (or trigger an error) if a transaction is already
  * in-progress.
+ *
+ * isInTransaction() reports the scopes the wrapper counts, inTransaction() the driver. When a nested begin, a commit or a rollback finds that the driver no longer holds the transaction, the wrapper drops its scopes, calls onTransactionStateLost() once and throws a TransactionLostException, so later work never runs in autocommit inside a scope its caller believes is atomic.
  */
 class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
 {
@@ -84,6 +89,16 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      * Is false if a nested transaction is rolled back
      */
     protected $isUncommitable = false;
+
+    /**
+     * Counts the times the wrapper dropped a transaction it lost track of, so transaction() can tell its own scope from one opened after a loss.
+     */
+    private int $transactionEpoch = 0;
+
+    /**
+     * Set when the wrapper lost track of the driver's transaction state: it then refuses to begin or commit until the connection is replaced.
+     */
+    private bool $quarantined = false;
 
     /**
      * Count of queries performed.
@@ -226,108 +241,363 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     }
 
     /**
+     * Whether the wrapper lost track of the driver's transaction state.
+     *
+     * A quarantined wrapper refuses to begin or commit a transaction: replace the connection. It happens when the driver cannot report whether a transaction is open, or when a rollback fails and leaves the transaction open.
+     *
+     * @return bool
+     */
+    public function isQuarantined(): bool
+    {
+        return $this->quarantined;
+    }
+
+    /**
      * Overrides PDO::beginTransaction() to prevent errors due to already-in-progress transaction.
+     *
+     * The outermost call begins the driver transaction and counts a scope only when the driver reports success. A nested call first checks that the driver still holds the transaction. It throws a TransactionLostException when the connection is quarantined, or when a nested call finds the transaction gone.
      *
      * @return bool
      */
     public function beginTransaction(): bool
     {
-        $return = true;
-        if (!$this->nestedTransactionCount) {
-            $return = $this->connection->beginTransaction();
-            if ($this->isInDebugMode()) {
-                $this->log('Begin transaction');
-            }
-            $this->isUncommitable = false;
-        }
-        $this->nestedTransactionCount++;
+        $this->assertNotQuarantined('begin a transaction');
 
-        return $return;
+        if ($this->nestedTransactionCount > 0) {
+            $this->assertTransactionStillOpen('begin a nested transaction');
+            $this->nestedTransactionCount++;
+
+            return true;
+        }
+
+        if (!$this->connection->beginTransaction()) {
+            return false;
+        }
+        if ($this->isInDebugMode()) {
+            $this->log('Begin transaction');
+        }
+        $this->isUncommitable = false;
+        $this->nestedTransactionCount = 1;
+
+        return true;
     }
 
     /**
      * Overrides PDO::commit() to only commit the transaction if we are in the outermost
      * transaction nesting level.
      *
-     * @throws \Propel\Runtime\Connection\Exception\RollbackException
+     * With no scope open it does nothing and returns true: it never commits a transaction begun outside the wrapper. When the driver fails to commit, a transaction it still holds stays open for a rollback and can no longer commit, and a transaction it no longer holds is dropped. Either way the failure surfaces: a failed commit is no proof of a rollback. It throws a TransactionLostException when the connection is quarantined or the transaction is gone.
+     *
+     * @throws \Propel\Runtime\Connection\Exception\RollbackException When a nested transaction was rolled back, or an earlier commit failed.
      *
      * @return bool
      */
     public function commit(): bool
     {
-        $return = true;
-        $opcount = $this->nestedTransactionCount;
+        $this->assertNotQuarantined('commit');
 
-        if ($opcount > 0 && $this->inTransaction()) {
-            if ($opcount === 1) {
-                if ($this->isUncommitable) {
-                    throw new RollbackException('Cannot commit because a nested transaction was rolled back');
-                }
-
-                $return = $this->connection->commit();
-                if ($this->isInDebugMode()) {
-                    $this->log('Commit transaction');
-                }
-            }
-
+        if ($this->nestedTransactionCount === 0) {
+            return true;
+        }
+        $this->assertTransactionStillOpen('commit');
+        if ($this->nestedTransactionCount > 1) {
             $this->nestedTransactionCount--;
+
+            return true;
+        }
+        if ($this->isUncommitable) {
+            throw new RollbackException('Cannot commit because a nested transaction was rolled back or an earlier commit failed');
         }
 
-        return $return;
+        try {
+            $committed = $this->connection->commit();
+        } catch (Throwable $e) {
+            $this->settleFailedCommit();
+
+            throw $e;
+        }
+        if (!$committed) {
+            $this->settleFailedCommit();
+
+            return false;
+        }
+        if ($this->isInDebugMode()) {
+            $this->log('Commit transaction');
+        }
+        $this->nestedTransactionCount = 0;
+
+        return true;
     }
 
     /**
      * Overrides PDO::rollBack() to only rollback the transaction if we are in the outermost
      * transaction nesting level
      *
+     * With no scope open it does nothing and returns true, so cleanup code can always call it. It throws a TransactionLostException when the transaction is gone: its work may have been committed.
+     *
      * @return bool Whether operation was successful.
      */
     public function rollBack(): bool
     {
-        $return = true;
-        $opcount = $this->nestedTransactionCount;
-
-        if ($opcount > 0 && $this->inTransaction()) {
-            if ($opcount === 1) {
-                $return = $this->connection->rollBack();
-                if ($this->isInDebugMode()) {
-                    $this->log('Rollback transaction');
-                }
-            } else {
-                $this->isUncommitable = true;
-            }
-
+        if ($this->nestedTransactionCount === 0) {
+            return true;
+        }
+        $this->assertTransactionStillOpen('roll back');
+        if ($this->nestedTransactionCount > 1) {
+            $this->isUncommitable = true;
             $this->nestedTransactionCount--;
+
+            return true;
+        }
+        if (!$this->rollBackDriverTransaction()) {
+            return false;
+        }
+        if ($this->isInDebugMode()) {
+            $this->log('Rollback transaction');
         }
 
-        return $return;
+        return true;
     }
 
     /**
      * Rollback the whole transaction, even if this is a nested rollback
      * and reset the nested transaction count to 0.
      *
+     * With no scope open it does nothing and returns true. It throws a TransactionLostException when the transaction is gone: its work may have been committed.
+     *
      * @return bool Whether operation was successful.
      */
     public function forceRollBack(): bool
     {
-        $return = true;
-
-        if ($this->nestedTransactionCount) {
-            // If we're in a transaction, always roll it back
-            // regardless of nesting level.
-            $return = $this->connection->rollBack();
-
-            // reset nested transaction count to 0 so that we don't
-            // try to commit (or rollback) the transaction outside this scope.
-            $this->nestedTransactionCount = 0;
-
-            if ($this->isInDebugMode()) {
-                $this->log('Rollback transaction');
-            }
+        if ($this->nestedTransactionCount === 0) {
+            return true;
+        }
+        $this->assertTransactionStillOpen('roll back');
+        if (!$this->rollBackDriverTransaction()) {
+            return false;
+        }
+        if ($this->isInDebugMode()) {
+            $this->log('Rollback transaction');
         }
 
-        return $return;
+        return true;
+    }
+
+    /**
+     * Runs the callable in a transaction scope: commits the scope when the callable returns, and rolls it back, with any scope the callable left open in it, when the callable throws.
+     *
+     * The scope belongs to this call. If the wrapper loses the transaction while the callable runs, this call commits or rolls back nothing afterwards, not even a scope the callable opened since. A failed rollback does not replace the callable's error: it is logged as a warning.
+     *
+     * @param callable $callable A callable to be wrapped in a transaction
+     *
+     * @throws \Propel\Runtime\Connection\Exception\ConnectionException When the transaction cannot begin or commit, or was lost while the callable ran.
+     * @throws Throwable The callable's error, after its scope was rolled back.
+     *
+     * @return mixed Returns the result of the callable.
+     */
+    public function transaction(callable $callable)
+    {
+        if (!$this->beginTransaction()) {
+            throw new ConnectionException(sprintf('Could not begin a transaction on %s.', $this->describeConnection()));
+        }
+        $epoch = $this->transactionEpoch;
+        $depth = $this->nestedTransactionCount;
+
+        try {
+            $result = $callable();
+
+            if ($this->transactionEpoch !== $epoch) {
+                throw new TransactionLostException(sprintf('The transaction on %s was lost while the callback ran, so this call committed nothing: the work done in it may or may not have been committed.', $this->describeConnection()));
+            }
+            // A callable that closed this scope itself leaves nothing to commit: a commit now would close the caller's scope.
+            if ($this->nestedTransactionCount >= $depth && !$this->commit()) {
+                throw new ConnectionException(sprintf('Could not commit the transaction on %s.', $this->describeConnection()));
+            }
+
+            return $result;
+        } catch (Throwable $e) {
+            $this->rollBackScope($epoch, $depth);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Called once each time the wrapper drops a transaction it lost track of, after it reset the depth and the rollback-only flag, and before it throws.
+     *
+     * Override it to drop state tied to the lost transaction, such as callbacks queued for its commit. It must not throw.
+     *
+     * @return void
+     */
+    protected function onTransactionStateLost(): void
+    {
+    }
+
+    /**
+     * @param string $operation
+     *
+     * @throws \Propel\Runtime\Connection\Exception\TransactionLostException
+     *
+     * @return void
+     */
+    private function assertNotQuarantined(string $operation): void
+    {
+        if ($this->quarantined) {
+            throw new TransactionLostException(sprintf('Cannot %s on %s: it lost track of its transaction state, so it must be replaced.', $operation, $this->describeConnection()));
+        }
+    }
+
+    /**
+     * Checks that the driver still holds the transaction the wrapper counts scopes for, and drops the scopes when it does not.
+     *
+     * @param string $operation
+     *
+     * @throws \Propel\Runtime\Connection\Exception\TransactionLostException
+     *
+     * @return void
+     */
+    private function assertTransactionStillOpen(string $operation): void
+    {
+        try {
+            $open = $this->inTransaction();
+        } catch (Throwable $e) {
+            $this->quarantine();
+
+            throw new TransactionLostException(sprintf('Cannot %s on %s: the driver could not report its transaction state, so the connection must be replaced.', $operation, $this->describeConnection()), 0, $e);
+        }
+        if (!$open) {
+            $this->transactionStateLost();
+
+            throw new TransactionLostException(sprintf('Cannot %s on %s: the driver no longer holds the transaction, so its work may or may not have been committed.', $operation, $this->describeConnection()));
+        }
+    }
+
+    /**
+     * Rolls back the driver transaction and drops every scope. The callers log the rollback: log() filters on the name of the method that calls it.
+     *
+     * A failed rollback that leaves the transaction open, or that leaves its state unknown, quarantines the connection: no scope remains that could clean it up.
+     *
+     * @throws Throwable The driver's error, after the scopes were dropped.
+     *
+     * @return bool
+     */
+    private function rollBackDriverTransaction(): bool
+    {
+        try {
+            $rolledBack = $this->connection->rollBack();
+        } catch (Throwable $e) {
+            $this->settleFailedRollBack();
+
+            throw $e;
+        }
+        if (!$rolledBack) {
+            $this->settleFailedRollBack();
+
+            return false;
+        }
+        $this->nestedTransactionCount = 0;
+
+        return true;
+    }
+
+    /**
+     * After the driver failed to commit: a transaction it still holds stays open for a rollback and can no longer commit, a vanished one is dropped, and a connection that cannot tell is quarantined.
+     *
+     * @return void
+     */
+    private function settleFailedCommit(): void
+    {
+        try {
+            $open = $this->inTransaction();
+        } catch (Throwable) {
+            $this->quarantine();
+
+            return;
+        }
+        if ($open) {
+            $this->isUncommitable = true;
+
+            return;
+        }
+        $this->transactionStateLost();
+    }
+
+    /**
+     * After the driver failed to roll back: a vanished transaction is dropped, and one it still holds or cannot report on quarantines the connection.
+     *
+     * @return void
+     */
+    private function settleFailedRollBack(): void
+    {
+        try {
+            $open = $this->inTransaction();
+        } catch (Throwable) {
+            $open = true;
+        }
+        if ($open) {
+            $this->quarantine();
+
+            return;
+        }
+        $this->transactionStateLost();
+    }
+
+    /**
+     * Rolls back the scope transaction() opened at $depth, and the scopes the callable left open in it, unless the transaction was lost since $epoch.
+     *
+     * @param int $epoch
+     * @param int $depth
+     *
+     * @return void
+     */
+    private function rollBackScope(int $epoch, int $depth): void
+    {
+        while ($this->transactionEpoch === $epoch && $this->nestedTransactionCount >= $depth) {
+            $depthBefore = $this->nestedTransactionCount;
+
+            try {
+                $rolledBack = $this->rollBack();
+            } catch (Throwable $e) {
+                $this->getLogger()->warning(sprintf('Rolling back the transaction on %s failed: %s', $this->describeConnection(), $e->getMessage()), ['exception' => $e]);
+
+                return;
+            }
+            if (!$rolledBack || $this->nestedTransactionCount >= $depthBefore) {
+                $this->getLogger()->warning(sprintf('Rolling back the transaction on %s failed.', $this->describeConnection()));
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * @return void
+     */
+    private function quarantine(): void
+    {
+        $this->quarantined = true;
+        $this->transactionStateLost();
+    }
+
+    /**
+     * @return void
+     */
+    private function transactionStateLost(): void
+    {
+        $this->nestedTransactionCount = 0;
+        $this->isUncommitable = false;
+        $this->transactionEpoch++;
+        $this->onTransactionStateLost();
+    }
+
+    /**
+     * @return string
+     */
+    private function describeConnection(): string
+    {
+        $name = $this->getName();
+
+        return $name === null ? 'the connection' : sprintf('connection "%s"', $name);
     }
 
     /**

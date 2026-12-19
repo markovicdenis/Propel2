@@ -14,6 +14,8 @@ use Propel\Runtime\Exception\PropelException;
 /**
  * dblib doesn't support transactions so we need to add a workaround for
  * transactions, last insert ID, and quoting
+ *
+ * The transaction statements run through exec(), which throws when one fails. Its result is the number of affected rows, 0 for these statements, so it says nothing about success.
  */
 class MssqlPropelPDO extends PropelPDO
 {
@@ -27,10 +29,9 @@ class MssqlPropelPDO extends PropelPDO
      */
     public function beginTransaction(): bool
     {
-        $return = true;
         $opcount = $this->getNestedTransactionCount();
         if ($opcount === 0) {
-            $return = (bool)$this->exec('BEGIN TRANSACTION');
+            $this->exec('BEGIN TRANSACTION');
             if ($this->isInDebugMode()) {
                 $this->log('Begin transaction: ' . __METHOD__);
             }
@@ -38,7 +39,7 @@ class MssqlPropelPDO extends PropelPDO
         }
         $this->nestedTransactionCount++;
 
-        return $return;
+        return true;
     }
 
     /**
@@ -53,7 +54,6 @@ class MssqlPropelPDO extends PropelPDO
      */
     public function commit(): bool
     {
-        $return = true;
         $opcount = $this->getNestedTransactionCount();
         if ($opcount > 0) {
             if ($opcount === 1) {
@@ -61,7 +61,7 @@ class MssqlPropelPDO extends PropelPDO
                     throw new PropelException('Cannot commit because a nested transaction was rolled back');
                 }
 
-                $return = (bool)$this->exec('COMMIT TRANSACTION');
+                $this->exec('COMMIT TRANSACTION');
                 if ($this->isInDebugMode()) {
                     $this->log('Commit transaction: ' . __METHOD__);
                 }
@@ -69,7 +69,7 @@ class MssqlPropelPDO extends PropelPDO
             $this->nestedTransactionCount--;
         }
 
-        return $return;
+        return true;
     }
 
     /**
@@ -82,11 +82,10 @@ class MssqlPropelPDO extends PropelPDO
      */
     public function rollBack(): bool
     {
-        $return = true;
         $opcount = $this->getNestedTransactionCount();
         if ($opcount > 0) {
             if ($opcount === 1) {
-                $return = (bool)$this->exec('ROLLBACK TRANSACTION');
+                $this->exec('ROLLBACK TRANSACTION');
                 if ($this->isInDebugMode()) {
                     $this->log('Rollback transaction: ' . __METHOD__);
                 }
@@ -96,7 +95,7 @@ class MssqlPropelPDO extends PropelPDO
             $this->nestedTransactionCount--;
         }
 
-        return $return;
+        return true;
     }
 
     /**
@@ -110,12 +109,11 @@ class MssqlPropelPDO extends PropelPDO
      */
     public function forceRollBack(): bool
     {
-        $return = true;
         $opcount = $this->getNestedTransactionCount();
         if ($opcount > 0) {
             // If we're in a transaction, always roll it back
             // regardless of nesting level.
-            $return = (bool)$this->exec('ROLLBACK TRANSACTION');
+            $this->exec('ROLLBACK TRANSACTION');
 
             // reset nested transaction count to 0 so that we don't
             // try to commit (or rollback) the transaction outside this scope.
@@ -126,7 +124,7 @@ class MssqlPropelPDO extends PropelPDO
             }
         }
 
-        return $return;
+        return true;
     }
 
     /**
