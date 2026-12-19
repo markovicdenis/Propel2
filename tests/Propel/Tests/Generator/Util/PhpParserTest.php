@@ -52,8 +52,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -64,8 +62,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -83,8 +79,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -103,8 +97,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -126,8 +118,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -147,8 +137,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -159,8 +147,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -178,8 +164,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -218,8 +202,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -230,8 +212,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]
@@ -249,8 +229,6 @@ EOF;
     }
 
     /**
-     * @dataProvider basicClassCodeProvider
-     *
      * @return void
      */
     #[DataProvider('basicClassCodeProvider')]

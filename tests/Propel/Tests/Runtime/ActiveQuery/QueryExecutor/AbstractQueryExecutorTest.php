@@ -16,10 +16,10 @@ use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\ServiceContainer\ServiceContainerInterface;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * @group database
- */
+#[Group('database')]
 class AbstractQueryExecutorTest extends BookstoreTestBase
 {
     /**
@@ -35,8 +35,6 @@ class AbstractQueryExecutorTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider queryExceptionOutputFormatDataProvider
-     *
      * @param bool $useDebug
      * @param string $sqlStatement
      * @param string $internalErrorMessage
@@ -44,6 +42,7 @@ class AbstractQueryExecutorTest extends BookstoreTestBase
      *
      * @return void
      */
+    #[DataProvider('queryExceptionOutputFormatDataProvider')]
     public function testQueryExceptionOutputFormat($useDebug, $sqlStatement, $internalErrorMessage, $expectedPublicMessage)
     {
         $query = BookQuery::create();

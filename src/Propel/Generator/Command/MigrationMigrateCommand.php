@@ -121,12 +121,13 @@ class MigrationMigrateCommand extends AbstractCommand
             }
 
             if (!$input->getOption('fake')) {
-                $migration = $manager->getMigrationObject($timestamp);
-                if (property_exists($migration, 'comment') && $migration->comment) {
-                    $output->writeln(sprintf('<info>%s</info>', $migration->comment));
+                $migration = $manager->getMigration($timestamp);
+                $comment = $migration->getComment();
+                if ($comment !== null) {
+                    $output->writeln(sprintf('<info>%s</info>', $comment));
                 }
 
-                if ($migration->preUp($manager) === false) {
+                if (!$migration->preUp($manager)) {
                     if ($input->getOption('force')) {
                         $output->writeln('<error>preUp() returned false. Continue migration.</error>');
                     } else {

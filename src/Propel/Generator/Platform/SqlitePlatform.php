@@ -25,6 +25,8 @@ use RuntimeException;
 use SQLite3;
 
 use function in_array;
+use function is_array;
+use function is_string;
 use function sprintf;
 
 /**
@@ -654,6 +656,11 @@ PRAGMA foreign_keys = ON;
             throw new RuntimeException('PdoConnection::query() did not return a result set as a statement object.');
         }
 
-        return (string)$pdoStatement->fetch(PDO::FETCH_NUM)[0];
+        $row = $pdoStatement->fetch(PDO::FETCH_NUM);
+        if (!is_array($row) || !is_string($row[0] ?? null)) {
+            throw new RuntimeException('SELECT sqlite_version() returned no version string.');
+        }
+
+        return $row[0];
     }
 }

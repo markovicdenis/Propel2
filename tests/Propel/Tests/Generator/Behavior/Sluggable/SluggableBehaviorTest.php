@@ -21,14 +21,15 @@ use Propel\Tests\Bookstore\Behavior\Table14Query;
 use Propel\Tests\Bookstore\Behavior\TableWithScope;
 use Propel\Tests\Bookstore\Behavior\TableWithScopeQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Tests for SluggableBehavior class
  *
  * @author François Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class SluggableBehaviorTest extends BookstoreTestBase
 {
     /**
@@ -121,13 +122,12 @@ class SluggableBehaviorTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider cleanupSlugProvider
-     *
      * @param string $in
      * @param string $out
      *
      * @return void
      */
+    #[DataProvider('cleanupSlugProvider')]
     public function testObjectCleanupSlugPart($in, $out)
     {
         $t = new TestableTable13();
@@ -151,10 +151,9 @@ class SluggableBehaviorTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider limitSlugSizeProvider
-     *
      * @return void
      */
+    #[DataProvider('limitSlugSizeProvider')]
     public function testObjectLimitSlugSize($in, $out)
     {
         $t = new TestableTable14();

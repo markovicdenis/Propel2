@@ -24,6 +24,7 @@ use PDOStatement;
 
 use function count;
 use function in_array;
+use function is_array;
 use function sprintf;
 
 /**
@@ -552,6 +553,8 @@ EOT;
 
     /**
      * Adds vendor-specific info for table.
+     *
+     * @throws RuntimeException
      */
     protected function addTableVendorInfo(Table $table): void
     {
@@ -561,6 +564,8 @@ EOT;
         if (!$this->addVendorInfo) {
             // since we depend on `Engine` in the MysqlPlatform, we always have to extract this vendor information
             $row = ['Engine' => $row ? $row['Engine'] : null];
+        } elseif (!is_array($row)) {
+            throw new RuntimeException(sprintf('SHOW TABLE STATUS returned no row for table %s.', $table->getName()));
         }
         $vi = $this->getNewVendorInfoObject($row);
         $table->addVendorInfo($vi);

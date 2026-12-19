@@ -22,6 +22,8 @@ use Propel\Tests\Bookstore\Country;
 use Propel\Tests\Bookstore\Map\AuthorTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\AfterClass;
 
 use function count;
 
@@ -29,9 +31,8 @@ use function count;
  * Test class for ObjectCollection.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ObjectCollectionTest extends BookstoreTestBase
 {
     /**
@@ -609,10 +610,9 @@ class ObjectCollectionTest extends BookstoreTestBase
     }
 
     /**
-     * @afterClass
-     *
      * @return void
      */
+    #[AfterClass]
     public static function enableInstancePooling()
     {
         Propel::enableInstancePooling(); //Enable it for the other tests

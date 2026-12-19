@@ -282,7 +282,11 @@ class ColumnTest extends ModelTestCase
 
     /**
      * @return void
-    #[DataProvider('providePdoTypes')]
+     */
+    public function testAddInheritance()
+    {
+        $column = new Column('');
+
         $inheritance = $this
             ->getMockBuilder('Propel\Generator\Model\Inheritance')
             ->disableOriginalConstructor()
@@ -597,9 +601,9 @@ class ColumnTest extends ModelTestCase
         ];
     }
 
-    /**
-     * @dataProvider provideMappingLobTypes
     #[DataProvider('provideMappingLobTypes')]
+    public function testLobType($mappingType, $phpType, $isPhpPrimitiveType)
+    {
         $domain = $this->getDomainMock();
         $domain
             ->expects($this->once())
@@ -647,7 +651,7 @@ class ColumnTest extends ModelTestCase
         $column->setDomain($domain);
         $column->setType($mappingType);
 
-        $this->assertSame('boolean', $column->getPhpType());
+        $this->assertSame('bool', $column->getPhpType());
         $this->assertTrue($column->isPhpPrimitiveType());
         $this->assertTrue($column->isBooleanType());
     }
@@ -660,9 +664,9 @@ class ColumnTest extends ModelTestCase
         ];
     }
 
-    /**
-     * @dataProvider provideMappingNumericTypes
     #[DataProvider('provideMappingNumericTypes')]
+    public function testNumericType($mappingType, $phpType, $isPrimitiveNumericType)
+    {
         $domain = $this->getDomainMock();
         $domain
             ->expects($this->once())
@@ -691,17 +695,17 @@ class ColumnTest extends ModelTestCase
             ['TINYINT', 'int', true],
             ['INTEGER', 'int', true],
             ['BIGINT', 'string', false],
-            ['FLOAT', 'double', true],
-            ['DOUBLE', 'double', true],
+            ['FLOAT', 'float', true],
+            ['DOUBLE', 'float', true],
             ['NUMERIC', 'string', false],
             ['DECIMAL', 'string', false],
-            ['REAL', 'double', true],
+            ['REAL', 'float', true],
         ];
     }
 
-    /**
-     * @dataProvider provideMappingUuidTypes
     #[DataProvider('provideMappingUuidTypes')]
+    public function testUuidType(string $columnType, string $phpType)
+    {
         $domain = $this->getDomainMock();
         $domain
             ->expects($this->once())

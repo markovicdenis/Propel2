@@ -17,6 +17,7 @@ use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Bookstore\Publisher;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the character encoding support of the adapter.
@@ -31,9 +32,8 @@ use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
  *
  * @see BookstoreDataPopulator
  * @author Hans Lellelid <hans@xmpl.org>
- *
- * @group database
  */
+#[Group('database')]
 class CharacterEncodingTest extends BookstoreTestBase
 {
     /**

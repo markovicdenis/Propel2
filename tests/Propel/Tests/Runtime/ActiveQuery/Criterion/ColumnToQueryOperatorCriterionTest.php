@@ -14,11 +14,12 @@ use Propel\Runtime\ActiveQuery\Criterion\ColumnToQueryOperatorCriterion;
 use Propel\Tests\Bookstore\AuthorQuery;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\TestCaseFixtures;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @author Moritz Ringler
- * @group database
  */
+#[Group('database')]
 class ColumnToQueryOperatorCriterionTest extends TestCaseFixtures
 {
     /**
@@ -37,7 +38,6 @@ class ColumnToQueryOperatorCriterionTest extends TestCaseFixtures
     }
 
     /**
-     * @dataProvider operatorDataProvider
      * @return void
      */
     #[DataProvider('operatorDataProvider')]
@@ -53,7 +53,6 @@ class ColumnToQueryOperatorCriterionTest extends TestCaseFixtures
     }
 
     /**
-     * @dataProvider operatorDataProvider
      * @return void
      */
     #[DataProvider('operatorDataProvider')]

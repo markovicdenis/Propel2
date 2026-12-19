@@ -18,9 +18,7 @@ use Propel\Tests\Bookstore\Map\AuthorTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 
-/**
- * @group database
- */
+
 #[\PHPUnit\Framework\Attributes\Group('database')]
 class PoisonedCacheBugTest extends BookstoreTestBase
 {

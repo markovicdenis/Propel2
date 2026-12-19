@@ -104,10 +104,10 @@ class MigrationUpCommand extends AbstractCommand
             );
         }
 
-        $migration = $manager->getMigrationObject($nextMigrationTimestamp);
+        $migration = $manager->getMigration($nextMigrationTimestamp);
 
         if (!$input->getOption('fake')) {
-            if ($migration->preUp($manager) === false) {
+            if (!$migration->preUp($manager)) {
                 if ($input->getOption('force')) {
                     $output->writeln('<error>preUp() returned false. Continue migration.</error>');
                 } else {

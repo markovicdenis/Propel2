@@ -15,6 +15,7 @@ use Propel\Common\Config\FileLocator;
 use Propel\Common\Config\Loader\PhpFileLoader;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 
 class PhpFileLoaderTest extends TestCase
 {
@@ -103,10 +104,9 @@ EOF;
     }
 
     /**
-     * @requires OS ^(?!Win.*)
-     *
      * @return void
      */
+    #[RequiresOperatingSystem('^(?!Win.*)')]
     public function testConfigFileNotReadableThrowsException()
     {
         $this->expectException(InputOutputException::class);

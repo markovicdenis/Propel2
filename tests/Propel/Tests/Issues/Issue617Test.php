@@ -11,16 +11,16 @@ namespace Propel\Tests\Issues;
 use Propel\Generator\Model\Diff\DatabaseComparator;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\Helpers\PlatformDatabaseBuildTimeBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * This test proves the bug described in https://github.com/propelorm/Propel/issues/617.
  * Since the build property `addVendorInfo` is per default not set (= false), the `MysqlSchemaParser` **did**
  * not return the `Engine` of the table. Since we depend on that information in `MysqlPlatform`,
  * we really need that kind of information.
- *
- * @group mysql
- * @group database
  */
+#[Group('mysql')]
+#[Group('database')]
 class Issue617Test extends PlatformDatabaseBuildTimeBase
 {
     /**

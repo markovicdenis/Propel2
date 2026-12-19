@@ -28,13 +28,13 @@ use Foo\Bar\NamespacedBookstoreManager;
 use Foo\Bar\NamespacedBookstoreManagerQuery;
 use Propel\Runtime\Propel;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for Namespaces in generated classes class
  * Requires a build of the 'namespaced' fixture
- *
- * @group database
  */
+#[Group('database')]
 class NamespaceTest extends TestCaseFixturesDatabase
 {
 //    protected function setUp(): void

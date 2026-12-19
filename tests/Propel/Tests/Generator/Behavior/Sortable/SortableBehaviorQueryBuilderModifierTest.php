@@ -14,14 +14,14 @@ use Propel\Runtime\Exception\PropelException;
 use Propel\Tests\Bookstore\Behavior\Map\SortableTable11TableMap;
 use Propel\Tests\Bookstore\Behavior\SortableTable11 as Table11;
 use Propel\Tests\Bookstore\Behavior\SortableTable11Query;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class query modifier
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorQueryBuilderModifierTest extends TestCase
 {
     /**

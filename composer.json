@@ -16,7 +16,7 @@
         }
     ],
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.5",
         "psr/log": "^2.0 || ^3.0",
         "symfony/config": "^6.4 || ^7.0 || ^8.0",
         "symfony/console": "^6.4 || ^7.0 || ^8.0",
@@ -31,11 +31,11 @@
         "ext-pdo": "*",
         "ext-json": "*",
         "ext-xml": "*",
-        "monolog/monolog": "^3.10",
-        "phpstan/phpstan": "^2.2",
-        "phpunit/phpunit": "^12.5",
+        "monolog/monolog": "^3.14",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5",
         "spryker/code-sniffer": "^0.17",
-        "psalm/phar": "^6.16",
+        "psalm/phar": "^7.45",
         "mikey179/vfsstream": "^1.6",
         "friendsofphp/php-cs-fixer": "^3.95"
     },

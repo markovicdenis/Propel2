@@ -86,8 +86,6 @@ class XmlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayXmlConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayXmlConversionDataProvider')]
@@ -98,8 +96,6 @@ class XmlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayXmlConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayXmlConversionDataProvider')]
@@ -110,8 +106,6 @@ class XmlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayXmlConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayXmlConversionDataProvider')]
@@ -122,8 +116,6 @@ class XmlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayXmlConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayXmlConversionDataProvider')]
@@ -200,8 +192,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToXMLDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToXMLDataProvider')]
@@ -212,8 +202,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToXMLDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToXMLDataProvider')]

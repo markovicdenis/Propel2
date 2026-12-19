@@ -15,6 +15,7 @@ use Propel\Common\Config\FileLocator;
 use Propel\Common\Config\Loader\XmlFileLoader;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 
 class XmlFileLoaderTest extends TestCase
 {
@@ -104,10 +105,9 @@ EOF;
     }
 
     /**
-     * @requires OS ^(?!Win.*)
-     *
      * @return void
      */
+    #[RequiresOperatingSystem('^(?!Win.*)')]
     public function testXmlFileNotReadableThrowsException()
     {
         $this->expectException(InputOutputException::class);

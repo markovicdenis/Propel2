@@ -29,8 +29,6 @@ use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
  * Test class for MultiExtensionQueryBuilder.
  *
  * @author François Zaninotto
- *
- * @group database
  */
 #[\PHPUnit\Framework\Attributes\Group('database')]
 class QueryBuilderInheritanceTest extends BookstoreTestBase

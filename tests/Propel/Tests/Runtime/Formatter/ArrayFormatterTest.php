@@ -16,14 +16,14 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ArrayFormatter.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ArrayFormatterTest extends BookstoreEmptyTestBase
 {
     /**
@@ -49,6 +49,9 @@ class ArrayFormatterTest extends BookstoreEmptyTestBase
             $this->fail('ArrayFormatter::format() throws an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->assertTrue(true, 'ArrayFormatter::format() throws an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $dataFetcher->close();
         }
     }
 
@@ -122,6 +125,9 @@ class ArrayFormatterTest extends BookstoreEmptyTestBase
             $this->fail('ArrayFormatter::formatOne() throws an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->assertTrue(true, 'ArrayFormatter::formatOne() throws an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $dataFetcher->close();
         }
     }
 

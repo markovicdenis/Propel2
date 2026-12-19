@@ -14,14 +14,16 @@ use Propel\Tests\Bookstore\Book2;
 use Propel\Tests\Bookstore\Map\Book2TableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use PDO;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * @group database
- */
+#[Group('database')]
 class UuidBinaryTypeTest extends BookstoreTestBase
 {
+    private const UUID = 'ffb35e14-6bd9-409b-a3f5-f176bfe54ebb';
+
     /** @var string */
-    protected $uuid = 'ffb35e14-6bd9-409b-a3f5-f176bfe54ebb';
+    protected $uuid = self::UUID;
 
     /** @var \Propel\Tests\Bookstore\Book2 */
     protected $book;
@@ -69,36 +71,37 @@ class UuidBinaryTypeTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider uuidFilterDataProvider
      * @return void
      */
+    #[DataProvider('uuidFilterDataProvider')]
     public function testQueryConvertsUuidParamToBin(string $description, $uuidValue)
     {
         $params = [];
         Book2Query::create()->filterByUuidBin($uuidValue)->createSelectSql($params);
         $paramValue = $params[0]['value'];
 
-        $expectedBin = UuidConverter::uuidToBinRecursive($uuidValue, true);
+        // The column is a version-7 UUID, stored without the version-1 byte swap.
+        $expectedBin = UuidConverter::uuidToBinRecursive($uuidValue, false);
         $this->assertSame($expectedBin, $paramValue, $description . ' - Uuid query params should be converted');
     }
 
     public static function queryConfiguratorDataProvider()
     {
-        $uuidBin = UuidConverter::uuidToBin($this->uuid, true);
+        // The column is a version-7 UUID, stored without the version-1 byte swap.
+        $uuidBin = UuidConverter::uuidToBin(self::UUID, false);
 
         return [
             // description, configurator
             //['where string', fn(Book2Query $query) => $query->where("book2.uuid_bin = '$uuidBin'")],
             ['where with param', fn (Book2Query $query) => $query->where("book2.uuid_bin = ?", $uuidBin, PDO::PARAM_LOB)],
-            ['filterBy', fn (Book2Query $query) => $query->filterByUuidBin($this->uuid)],
+            ['filterBy', fn (Book2Query $query) => $query->filterByUuidBin(self::UUID)],
         ];
     }
 
     /**
-     * @dataProvider queryConfiguratorDataProvider
-     *
      * @return void
      */
+    #[DataProvider('queryConfiguratorDataProvider')]
     public function testQueryResolvesUuidFilter(string $description, $queryConfigurator)
     {
         $bookQuery = Book2Query::create();

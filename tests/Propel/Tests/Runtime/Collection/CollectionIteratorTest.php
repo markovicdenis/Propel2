@@ -11,12 +11,11 @@ namespace Propel\Tests\Runtime\Collection;
 use Propel\Runtime\Collection\Collection;
 use Propel\Runtime\Collection\CollectionIterator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
-/**
- * @group database
- */
+#[Group('database')]
 class CollectionIteratorTest extends BookstoreTestBase
 {
     /**

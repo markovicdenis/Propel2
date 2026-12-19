@@ -33,8 +33,6 @@ class CsvParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayCsvConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayCsvConversionDataProvider')]
@@ -45,8 +43,6 @@ class CsvParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayCsvConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayCsvConversionDataProvider')]
@@ -57,8 +53,6 @@ class CsvParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayCsvConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayCsvConversionDataProvider')]
@@ -69,8 +63,6 @@ class CsvParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayCsvConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayCsvConversionDataProvider')]
@@ -102,8 +94,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToCSVDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToCSVDataProvider')]
@@ -117,8 +107,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToCSVDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToCSVDataProvider')]

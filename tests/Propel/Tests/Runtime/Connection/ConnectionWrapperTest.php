@@ -12,10 +12,9 @@ use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Runtime\Connection\ConnectionWrapper;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
-/**
- * @group database
- */
+#[Group('database')]
 class ConnectionWrapperTest extends BookstoreTestBase
 {
     protected function tearDown(): void

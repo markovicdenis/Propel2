@@ -8,9 +8,9 @@
 
 namespace Propel\Tests\Generator\Migration;
 
-/**
- * @group database
- */
+use PHPUnit\Framework\Attributes\Group;
+
+#[Group('database')]
 class IndexTest extends MigrationTestCase
 {
     /**
@@ -136,10 +136,9 @@ class IndexTest extends MigrationTestCase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testChangeSize()
     {
         $originXml = '

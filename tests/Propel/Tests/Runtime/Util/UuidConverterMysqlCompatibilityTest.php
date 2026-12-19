@@ -13,11 +13,11 @@ use Propel\Runtime\Propel;
 use Propel\Runtime\Util\UuidConverter;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use Propel\Tests\Helpers\CheckMysql8Trait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * @group mysql
- * @group database
- */
+#[Group('mysql')]
+#[Group('database')]
 class UuidConverterMysqlCompatibilityTest extends BookstoreTestBase
 {
     use CheckMysql8Trait;
@@ -44,9 +44,7 @@ class UuidConverterMysqlCompatibilityTest extends BookstoreTestBase
         ];
     }
 
-    /**
-     * @dataProvider operationsDataProvider
-     */
+    #[DataProvider('operationsDataProvider')]
     public function testBinToUuidBehavesLikeInMysql($description, $sqlStatement, $callback, $inputBin)
     {
         $value = ($inputBin)

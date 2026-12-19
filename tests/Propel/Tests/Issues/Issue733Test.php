@@ -12,12 +12,12 @@ use Issue733Test1;
 use Issue733Test2;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * This test proves the bug described in https://github.com/propelorm/Propel2/issues/733.
- *
- * @group database
  */
+#[Group('database')]
 class Issue733Test extends TestCase
 {
     /**

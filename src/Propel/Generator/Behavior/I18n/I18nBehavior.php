@@ -174,7 +174,7 @@ class I18nBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\I18n\I18nBehaviorObjectBuilderModifier
+     * @return \Propel\Generator\Behavior\I18n\I18nBehaviorObjectBuilderModifier
      */
     public function getObjectBuilderModifier()
     {
@@ -186,7 +186,7 @@ class I18nBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\I18n\I18nBehaviorQueryBuilderModifier
+     * @return \Propel\Generator\Behavior\I18n\I18nBehaviorQueryBuilderModifier
      */
     public function getQueryBuilderModifier()
     {

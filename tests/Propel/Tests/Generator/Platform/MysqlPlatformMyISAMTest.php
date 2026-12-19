@@ -72,8 +72,6 @@ class MysqlPlatformMyISAMTest extends PlatformTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDLSchema')]
@@ -139,8 +137,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDL')]
@@ -191,8 +187,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesSkipSQLDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesSkipSQLDDL')]
@@ -204,8 +198,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSimplePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSimplePK')]
@@ -224,8 +216,6 @@ CREATE TABLE `foo`
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLCompositePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLCompositePK')]
@@ -245,8 +235,6 @@ CREATE TABLE `foo`
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLUniqueIndex
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLUniqueIndex')]
@@ -415,8 +403,6 @@ CREATE TABLE `foo`
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSchema')]
@@ -448,8 +434,6 @@ DROP TABLE IF EXISTS `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSchema')]
@@ -588,8 +572,6 @@ DROP TABLE IF EXISTS `Woopah`.`foo`;
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -602,8 +584,6 @@ ALTER TABLE `foo` DROP PRIMARY KEY;
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -616,8 +596,6 @@ ALTER TABLE `foo` ADD PRIMARY KEY (`bar`);
     }
 
     /**
-     * @dataProvider providerForTestGetIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndicesDDL')]
@@ -632,8 +610,6 @@ CREATE INDEX `foo_index` ON `foo` (`bar1`);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -646,8 +622,6 @@ CREATE INDEX `babar` ON `foo` (`bar1`, `bar2`);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -660,8 +634,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -710,8 +682,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetUniqueDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetUniqueDDL')]
@@ -722,8 +692,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeysDDL')]
@@ -734,8 +702,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -746,8 +712,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -758,8 +722,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -770,8 +732,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -782,8 +742,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -794,8 +752,6 @@ DROP INDEX `babar` ON `foo`;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]

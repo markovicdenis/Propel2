@@ -319,7 +319,7 @@ class VersionableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Versionable\VersionableBehaviorObjectBuilderModifier
+     * @return \Propel\Generator\Behavior\Versionable\VersionableBehaviorObjectBuilderModifier
      */
     public function getObjectBuilderModifier()
     {
@@ -331,7 +331,7 @@ class VersionableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Versionable\VersionableBehaviorQueryBuilderModifier
+     * @return \Propel\Generator\Behavior\Versionable\VersionableBehaviorQueryBuilderModifier
      */
     public function getQueryBuilderModifier()
     {

@@ -13,14 +13,14 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for SubQueryTest.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class SubQueryTest extends BookstoreTestBase
 {
     /**

@@ -105,8 +105,6 @@ class BasicCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider supportedANSIFunctions
-     *
      * @return void
      */
     #[DataProvider('supportedANSIFunctions')]

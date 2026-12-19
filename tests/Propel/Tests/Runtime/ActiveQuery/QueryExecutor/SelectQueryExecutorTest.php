@@ -13,10 +13,9 @@ use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Runtime\ServiceContainer\ServiceContainerInterface;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
-/**
- * @group database
- */
+#[Group('database')]
 class SelectQueryExecutorTest extends BookstoreTestBase
 {
     /**

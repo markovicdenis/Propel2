@@ -11,12 +11,12 @@ namespace Propel\Tests\Issues;
 
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Regression test for https://github.com/propelorm/Propel2/issues/1420
- *
- * @group database
  */
+#[Group('database')]
 class Issue1420Test extends TestCase
 {
     protected function setUp(): void

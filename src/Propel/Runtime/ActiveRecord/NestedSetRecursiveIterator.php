@@ -8,7 +8,13 @@
 
 namespace Propel\Runtime\ActiveRecord;
 
+use Propel\Runtime\Exception\LogicException;
 use RecursiveIterator;
+
+use function implode;
+use function is_object;
+use function method_exists;
+use function sprintf;
 
 /**
  * Pre-order node iterator for Node objects.
@@ -30,7 +36,7 @@ class NestedSetRecursiveIterator implements RecursiveIterator
     protected ?object $curNode;
 
     /**
-     * @param object $node
+     * @param object $node A model of a table with the nested_set behavior: typed as object, as generated models implement no nested-set interface.
      */
     public function __construct(object $node)
     {
@@ -71,10 +77,13 @@ class NestedSetRecursiveIterator implements RecursiveIterator
      */
     public function key(): string
     {
-        $method = method_exists($this->curNode, 'getPath') ? 'getPath' : 'getAncestors';
+        $node = $this->node();
+        if (!method_exists($node, 'getAncestors')) {
+            throw self::notANode($node, 'getAncestors');
+        }
         $key = [];
-        foreach ($this->curNode->$method() as $node) {
-            $key[] = $node->getPrimaryKey();
+        foreach ($node->getAncestors() as $ancestor) {
+            $key[] = $ancestor->getPrimaryKey();
         }
 
         return implode('.', $key);
@@ -85,22 +94,18 @@ class NestedSetRecursiveIterator implements RecursiveIterator
      */
     public function next(): void
     {
-        $nextNode = null;
-        $method = method_exists($this->curNode, 'retrieveNextSibling') ? 'retrieveNextSibling' : 'getNextSibling';
-        if ($this->valid()) {
-            while ($nextNode === null) {
-                if ($this->curNode === null) {
-                    break;
-                }
-
-                if ($this->curNode->hasNextSibling()) {
-                    $nextNode = $this->curNode->$method();
-                } else {
-                    break;
-                }
-            }
-            $this->curNode = $nextNode;
+        $node = $this->curNode;
+        if ($node === null) {
+            return;
         }
+        if (!method_exists($node, 'hasNextSibling')) {
+            throw self::notANode($node, 'hasNextSibling');
+        }
+        if (!method_exists($node, 'getNextSibling')) {
+            throw self::notANode($node, 'getNextSibling');
+        }
+        $next = $node->hasNextSibling() ? $node->getNextSibling() : null;
+        $this->curNode = is_object($next) ? $next : null;
     }
 
     /**
@@ -108,16 +113,55 @@ class NestedSetRecursiveIterator implements RecursiveIterator
      */
     public function hasChildren(): bool
     {
-        return $this->curNode->hasChildren();
+        $node = $this->node();
+        if (!method_exists($node, 'hasChildren')) {
+            throw self::notANode($node, 'hasChildren');
+        }
+
+        return $node->hasChildren() === true;
     }
 
     /**
-     * @return \Propel\Runtime\ActiveRecord\NestedSetRecursiveIterator|RecursiveIterator<int|string, mixed>|null
+     * @throws \Propel\Runtime\Exception\LogicException When the current node has no child.
+     *
+     * @return self
      */
-    public function getChildren(): ?RecursiveIterator
+    public function getChildren(): self
     {
-        $method = method_exists($this->curNode, 'retrieveFirstChild') ? 'retrieveFirstChild' : 'getFirstChild';
+        $node = $this->node();
+        if (!method_exists($node, 'getFirstChild')) {
+            throw self::notANode($node, 'getFirstChild');
+        }
+        $child = $node->getFirstChild();
+        if (!is_object($child)) {
+            throw new LogicException(sprintf('%s has no child: call getChildren() only when hasChildren() is true.', $node::class));
+        }
 
-        return new self($this->curNode->$method());
+        return new self($child);
+    }
+
+    /**
+     * @throws \Propel\Runtime\Exception\LogicException When the iterator is past its last node.
+     *
+     * @return object
+     */
+    private function node(): object
+    {
+        if ($this->curNode === null) {
+            throw new LogicException('The nested set iterator is past its last node.');
+        }
+
+        return $this->curNode;
+    }
+
+    /**
+     * @param object $node
+     * @param string $method The node method the iterator needs.
+     *
+     * @return \Propel\Runtime\Exception\LogicException
+     */
+    private static function notANode(object $node, string $method): LogicException
+    {
+        return new LogicException(sprintf('%s is not a nested set node: it has no %s() method.', $node::class, $method));
     }
 }

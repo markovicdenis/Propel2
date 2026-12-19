@@ -17,9 +17,8 @@ use Propel\Tests\TestCaseFixturesDatabase;
 
 /**
  * Test class for identifierQuoting.
- *
- * @group database
  */
+#[\PHPUnit\Framework\Attributes\Group('database')]
 class QuotingTest extends TestCaseFixturesDatabase
 {
     protected function getLastQuery()

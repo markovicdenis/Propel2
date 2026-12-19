@@ -93,8 +93,6 @@ class CriteriaReplaceNameTest extends TestCase
     }
 
     /**
-     * @dataProvider NamespacedBookReplaceNamesDataProvider
-     *
      * @return void
      */
     #[DataProvider('NamespacedBookReplaceNamesDataProvider')]
@@ -106,8 +104,6 @@ class CriteriaReplaceNameTest extends TestCase
     }
 
     /**
-     * @dataProvider BookReplaceNamesDataProvider
-     *
      * @return void
      */
     #[DataProvider('BookReplaceNamesDataProvider')]
@@ -119,8 +115,6 @@ class CriteriaReplaceNameTest extends TestCase
     }
 
     /**
-     * @dataProvider BookstoreContestReplaceNamesDataProvider
-     *
      * @return void
      */
     #[DataProvider('BookstoreContestReplaceNamesDataProvider')]
@@ -163,8 +157,6 @@ class CriteriaReplaceNameTest extends TestCase
     }
 
     /**
-     * @dataProvider ReplaceMultipleNamesDataProvider
-     *
      * @return void
      */
     #[DataProvider('ReplaceMultipleNamesDataProvider')]

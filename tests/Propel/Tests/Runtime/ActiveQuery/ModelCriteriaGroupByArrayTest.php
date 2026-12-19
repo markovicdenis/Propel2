@@ -13,19 +13,18 @@ use Propel\Tests\Bookstore\Author;
 use Propel\Tests\Bookstore\AuthorQuery;
 use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * @group database
- */
+#[Group('database')]
 class ModelCriteriaGroupByArrayTest extends BookstoreEmptyTestBase
 {
     /**
-     * @dataProvider dataForTestException
-     *
      * @param mixed $groupBy
      *
      * @return void
      */
+    #[DataProvider('dataForTestException')]
     public function testGroupByArrayThrowException($groupBy)
     {
         $this->expectException(PropelException::class);
@@ -102,7 +101,7 @@ class ModelCriteriaGroupByArrayTest extends BookstoreEmptyTestBase
     /**
      * @return array
      */
-    public function dataForTestException()
+    public static function dataForTestException()
     {
         return [
             'empty string' => [''],

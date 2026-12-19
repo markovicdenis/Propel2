@@ -10,11 +10,11 @@ namespace Propel\Tests\Generator\Migration;
 
 use Propel\Generator\Exception\BuildException;
 use Propel\Tests\Helpers\CheckMysql8Trait;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
-/**
- * @group mysql
- * @group database
- */
+#[Group('mysql')]
+#[Group('database')]
 class MysqlMigrateUuidColumnTest extends MigrationTestCase
 {
     use CheckMysql8Trait;
@@ -34,8 +34,6 @@ class MysqlMigrateUuidColumnTest extends MigrationTestCase
     }
 
     /**
-     * @dataProvider migrationDataProvider
-     *
      * @param string $description
      * @param string $fromColumns
      * @param string $toColumns
@@ -43,6 +41,7 @@ class MysqlMigrateUuidColumnTest extends MigrationTestCase
      *
      * @return void
      */
+    #[DataProvider('migrationDataProvider')]
     public function testMigrations(string $description, string $fromColumns, string $toColumns, ?array $values)
     {
         $this->applyWithFail($description . ' - failed to apply initial schema', $fromColumns, false);

@@ -9,10 +9,9 @@
 namespace Propel\Tests\Generator\Migration;
 
 use PDO;
+use PHPUnit\Framework\Attributes\Group;
 
-/**
- * @group database
- */
+#[Group('database')]
 class PrimaryKeyAITest extends MigrationTestCase
 {
     /**
@@ -118,10 +117,9 @@ class PrimaryKeyAITest extends MigrationTestCase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testChangeSize()
     {
         if ($this->con->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {

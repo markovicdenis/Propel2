@@ -165,8 +165,6 @@ class PropelDateTimeTest extends TestCase
     }
 
     /**
-     * @dataProvider provideValidNewInstanceValues
-     *
      * @return void
      */
     #[DataProvider('provideValidNewInstanceValues')]
@@ -182,8 +180,6 @@ class PropelDateTimeTest extends TestCase
     }
 
     /**
-     * @dataProvider provideValidNewInstanceValuesGmt1
-     *
      * @return void
      */
     #[DataProvider('provideValidNewInstanceValuesGmt1')]

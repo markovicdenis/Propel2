@@ -11,9 +11,14 @@ namespace Propel\Runtime\Formatter;
 use Propel\Runtime\ActiveQuery\BaseModelCriteria;
 use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
+use Propel\Runtime\Exception\LogicException;
 use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Propel;
+
+use function is_int;
+use function method_exists;
+use function sprintf;
 
 /**
  * Abstract class for query formatter
@@ -307,19 +312,27 @@ abstract class AbstractFormatter
     /**
      * Gets a Propel object hydrated from a selection of columns in statement row
      *
-     * @param array $row associative array indexed by column number,
-     *                      as returned by DataFetcher::fetch()
+     * @param array $row associative array indexed by column number, as returned by DataFetcher::fetch()
      * @param string $class The classname of the object to create
-     * @param int $col The start column for the hydration (modified)
+     * @param int $col The start column for the hydration, moved past the columns the object read
+     *
+     * @throws \Propel\Runtime\Exception\LogicException When $class is not a generated model class
      *
      * @return \Propel\Runtime\ActiveRecord\ActiveRecordInterface
      */
     public function getSingleObjectFromRow(array $row, string $class, int &$col = 0): ActiveRecordInterface
     {
         $obj = new $class();
-        $col = $obj->hydrate($row, $col, false, $this->getDataFetcher()->getIndexType());
+        if (!$obj instanceof ActiveRecordInterface || !method_exists($obj, 'hydrate')) {
+            throw new LogicException(sprintf('%s is not a Propel model: it must implement ActiveRecordInterface and have a hydrate() method.', $class));
+        }
 
-        /** @phpstan-var \Propel\Runtime\ActiveRecord\ActiveRecordInterface */
+        $nextCol = $obj->hydrate($row, $col, false, $this->getDataFetcher()->getIndexType());
+        if (!is_int($nextCol)) {
+            throw new LogicException(sprintf('%s::hydrate() must return the next column index as an int.', $class));
+        }
+        $col = $nextCol;
+
         return $obj;
     }
 }

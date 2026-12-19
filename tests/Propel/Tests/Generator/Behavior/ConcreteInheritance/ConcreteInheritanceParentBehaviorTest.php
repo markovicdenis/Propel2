@@ -14,14 +14,14 @@ use Propel\Tests\Bookstore\Behavior\ConcreteContent;
 use Propel\Tests\Bookstore\Behavior\ConcreteContentQuery;
 use Propel\Tests\Bookstore\Behavior\ConcreteQuizzQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for ConcreteInheritanceParentBehavior class
  *
  * @author François Zaniontto
- *
- * @group database
  */
+#[Group('database')]
 class ConcreteInheritanceParentBehaviorTest extends BookstoreTestBase
 {
     /**

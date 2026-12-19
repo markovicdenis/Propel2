@@ -9,14 +9,14 @@
 namespace Propel\Tests\Generator\Behavior\Sortable;
 
 use Propel\Tests\Bookstore\Behavior\SortableTable14Query;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class
  *
  * @author Arnaud Lejosne
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorWithSetScopeTest extends TestCase
 {
     /**

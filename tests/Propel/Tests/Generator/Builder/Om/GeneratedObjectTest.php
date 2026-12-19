@@ -65,6 +65,7 @@ use Propel\Tests\Helpers\Bookstore\Behavior\TestAuthorDeleteFalse;
 use Propel\Tests\Helpers\Bookstore\Behavior\TestAuthorSaveFalse;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use ReflectionMethod;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
@@ -81,8 +82,6 @@ use function count;
  * method for the exact contents of the database.
  *
  * @author Hans Lellelid <hans@xmpl.org>
- *
- * @group database
  */
 #[\PHPUnit\Framework\Attributes\Group('database')]
 class GeneratedObjectTest extends BookstoreTestBase
@@ -1038,10 +1037,9 @@ EOF;
     }
 
     /**
-     * @group pgsql
-     *
      * @return void
      */
+    #[Group('pgsql')]
     public function testAllowPkInsertOnPostgresOnlyFetchesAutoincrementIdWhenPrimaryKeyIsNull()
     {
         if (!$this->runningOnPostgreSQL()) {
@@ -1094,10 +1092,9 @@ EOF;
     }
 
     /**
-     * @group pgsql
-     *
      * @return void
      */
+    #[Group('pgsql')]
     public function testExplicitPrimaryKeyInsertOverrideOnPostgresSkipsLastInsertIdWithoutAllowPkInsert()
     {
         if (!$this->runningOnPostgreSQL()) {

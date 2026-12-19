@@ -36,6 +36,9 @@ use Propel\Tests\Bookstore\Map\PublisherTableMap;
 use Propel\Tests\Bookstore\Map\ReviewTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 use function array_key_exists;
 use function count;
@@ -46,9 +49,8 @@ use function is_int;
  * Test class for ModelCriteria.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ModelCriteriaTest extends BookstoreTestBase
 {
     /**
@@ -253,10 +255,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider conditionsForTestWhere
-     *
      * @return void
      */
+    #[DataProvider('conditionsForTestWhere')]
     public function testWhere($clause, $value, $sql, $params)
     {
         $c = new ModelCriteria('bookstore', 'Propel\Tests\Bookstore\Book');
@@ -376,10 +377,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testWhereTypeValue()
     {
         $c = new ModelCriteria('bookstore', 'Propel\Tests\Bookstore\Book', 'b');
@@ -529,10 +529,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider filterByWithSubqueryDataProvider
-     *
      * @return void
      */
+    #[DataProvider('filterByWithSubqueryDataProvider')]
     public function testFilterByWithSubquery(string $description, ?string $operatorInput, string $sqlOperator)
     {
         $subquery = AuthorQuery::create()->filterByAge(40, Criteria::GREATER_EQUAL)->select('FirstName');
@@ -615,10 +614,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testHavingWithColumn()
     {
         $c = new ModelCriteria('bookstore', 'Propel\Tests\Bookstore\Book');
@@ -1597,10 +1595,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider conditionsForTestWithColumn
-     *
      * @return void
      */
+    #[DataProvider('conditionsForTestWithColumn')]
     public function testWithColumn($clause, $alias, $selectTranslation)
     {
         $c = new ModelCriteria('bookstore', 'Propel\Tests\Bookstore\Book');
@@ -1627,10 +1624,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider conditionsForTestWithColumnAndQuotes
-     *
      * @return void
      */
+    #[DataProvider('conditionsForTestWithColumnAndQuotes')]
     public function testWithColumnAndQuotes($clause, $alias, $selectTranslation)
     {
         $c = new ModelCriteria('bookstore', 'Propel\Tests\Bookstore\Author');
@@ -2557,10 +2553,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider conditionsForTestGetRelationName
-     *
      * @return void
      */
+    #[DataProvider('conditionsForTestGetRelationName')]
     public function testGetRelationName($relation, $relationName)
     {
         $this->assertEquals($relationName, ModelCriteria::getrelationName($relation));
@@ -3267,10 +3262,9 @@ class ModelCriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @doesNotPerformAssertions
-     *
      * @return void
      */
+    #[DoesNotPerformAssertions]
     public function testJoinSelectColumn()
     {
         BookQuery::create()

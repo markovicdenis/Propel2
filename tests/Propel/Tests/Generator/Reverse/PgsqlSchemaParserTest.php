@@ -18,6 +18,7 @@ use Propel\Generator\Platform\DefaultPlatform;
 use Propel\Generator\Reverse\PgsqlSchemaParser;
 use Propel\Runtime\Propel;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
@@ -25,9 +26,9 @@ use function count;
  * Tests for Pgsql database schema parser.
  *
  * @author Alan Pinstein
- * @group pgsql
- * @group database
  */
+#[Group('pgsql')]
+#[Group('database')]
 class PgsqlSchemaParserTest extends TestCaseFixturesDatabase
 {
     /**
@@ -72,8 +73,6 @@ class PgsqlSchemaParserTest extends TestCaseFixturesDatabase
     }
 
     /**
-     * @dataProvider parseDataProvider
-     *
      * @return void
      */
     #[DataProvider('parseDataProvider')]

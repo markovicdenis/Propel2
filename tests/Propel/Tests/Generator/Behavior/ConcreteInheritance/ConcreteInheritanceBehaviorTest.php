@@ -30,14 +30,14 @@ use Propel\Tests\Bookstore\Behavior\Map\ConcreteContentTableMap;
 use Propel\Tests\Bookstore\Behavior\Map\ConcreteQuizzTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use ReflectionClass;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for ConcreteInheritanceBehavior class
  *
  * @author François Zaniontto
- *
- * @group database
  */
+#[Group('database')]
 class ConcreteInheritanceBehaviorTest extends BookstoreTestBase
 {
     /**

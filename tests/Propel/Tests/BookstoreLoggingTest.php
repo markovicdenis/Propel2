@@ -19,14 +19,14 @@ use Propel\Tests\Bookstore\Map\PolymorphicRelationLogTableMap;
 use Propel\Tests\Bookstore\PolymorphicRelationLog;
 use Propel\Tests\Bookstore\PolymorphicRelationLogQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests polymorphic relation primary with polymorphic_relation_log table.
  *
  * @author Marc J. Schmidt <marc@marcjschmidt.de>
- *
- * @group database
  */
+#[Group('database')]
 class BookstoreLoggingTest extends BookstoreEmptyTestBase
 {
     /**
@@ -138,11 +138,10 @@ class BookstoreLoggingTest extends BookstoreEmptyTestBase
     }
 
     /**
-     * @group mysql
-     * @group pgsql
-     *
      * @return void
      */
+    #[Group('mysql')]
+    #[Group('pgsql')]
     public function testQueryJoins()
     {
         if ($this->runningOnSQLite()) {

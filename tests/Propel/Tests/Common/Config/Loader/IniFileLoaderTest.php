@@ -16,6 +16,7 @@ use Propel\Common\Config\FileLocator;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
 use Symfony\Component\Config\Exception\FileLocatorFileNotFoundException;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 
 class IniFileLoaderTest extends TestCase
 {
@@ -232,10 +233,9 @@ EOF;
     }
 
     /**
-     * @requires OS ^(?!Win.*)
-     *
      * @return void
      */
+    #[RequiresOperatingSystem('^(?!Win.*)')]
     public function testIniFileNotReadableThrowsException()
     {
         $this->expectException(InputOutputException::class);

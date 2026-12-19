@@ -70,8 +70,6 @@ class PgsqlPlatformTest extends PlatformTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDL')]
@@ -123,8 +121,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesSkipSQLDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesSkipSQLDDL')]
@@ -227,8 +223,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDLSchema')]
@@ -299,8 +293,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSimplePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSimplePK')]
@@ -323,8 +315,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLCompositePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLCompositePK')]
@@ -346,8 +336,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLUniqueIndex
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLUniqueIndex')]
@@ -776,8 +764,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSchema')]
@@ -897,8 +883,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSchema
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSchema')]
@@ -1022,8 +1006,6 @@ DROP SEQUENCE "foo_sequence";
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -1036,8 +1018,6 @@ ALTER TABLE "foo" DROP CONSTRAINT "foo_pkey";
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -1050,8 +1030,6 @@ ALTER TABLE "foo" ADD PRIMARY KEY ("bar");
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -1064,8 +1042,6 @@ CREATE INDEX "babar" ON "foo" ("bar1","bar2");
     }
 
     /**
-     * @dataProvider providerForTestGetUniqueIndexDDL
-     *
      * @param \Propel\Generator\Model\Unique $index
      *
      * @return void
@@ -1166,8 +1142,6 @@ XML);
     }
 
     /**
-     * @dataProvider providerForTestGetIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndicesDDL')]
@@ -1205,8 +1179,6 @@ CREATE UNIQUE INDEX "postback_user_unlinks_active_unique" ON "postback_user_unli
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -1219,8 +1191,6 @@ DROP INDEX "babar";
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -1231,8 +1201,6 @@ DROP INDEX "babar";
     }
 
     /**
-     * @dataProvider providerForTestGetUniqueDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetUniqueDDL')]
@@ -1243,8 +1211,6 @@ DROP INDEX "babar";
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeysDDL')]
@@ -1265,8 +1231,6 @@ ALTER TABLE "foo" ADD CONSTRAINT "foo_baz_fk"
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -1282,8 +1246,6 @@ ALTER TABLE "foo" ADD CONSTRAINT "foo_bar_fk"
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -1294,8 +1256,6 @@ ALTER TABLE "foo" ADD CONSTRAINT "foo_bar_fk"
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -1308,8 +1268,6 @@ ALTER TABLE "foo" DROP CONSTRAINT "foo_bar_fk";
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -1320,8 +1278,6 @@ ALTER TABLE "foo" DROP CONSTRAINT "foo_bar_fk";
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -1335,8 +1291,6 @@ ALTER TABLE "foo" DROP CONSTRAINT "foo_bar_fk";
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -1369,8 +1323,6 @@ ALTER TABLE "foo" DROP CONSTRAINT "foo_bar_fk";
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidColumns')]
@@ -1390,8 +1342,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidVersionMetadata
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidVersionMetadata')]
@@ -1411,8 +1361,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidBinaryColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidBinaryColumns')]
@@ -1432,8 +1380,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUidColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUidColumns')]
@@ -1453,8 +1399,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUidBinaryColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUidBinaryColumns')]
@@ -1497,8 +1441,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithGeneratedUidColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithGeneratedUidColumns')]
@@ -1518,8 +1460,6 @@ EOT;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithGeneratedUidBinaryColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithGeneratedUidBinaryColumns')]

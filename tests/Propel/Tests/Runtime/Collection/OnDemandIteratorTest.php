@@ -13,14 +13,14 @@ use Propel\Runtime\ActiveQuery\PropelQuery;
 use Propel\Runtime\Propel;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for OnDemandIterator.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class OnDemandIteratorTest extends BookstoreEmptyTestBase
 {
     /**

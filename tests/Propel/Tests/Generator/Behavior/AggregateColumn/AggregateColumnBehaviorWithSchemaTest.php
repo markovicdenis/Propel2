@@ -19,14 +19,14 @@ use Propel\Tests\BookstoreSchemas\Customer;
 use Propel\Tests\BookstoreSchemas\CustomerQuery;
 use Propel\Tests\BookstoreSchemas\Map\BookstoreTableMap;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for AggregateColumnBehavior class
  *
  * @author François Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class AggregateColumnBehaviorWithSchemaTest extends TestCaseFixturesDatabase
 {
     /**

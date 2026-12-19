@@ -19,14 +19,14 @@ use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ObjectFormatter.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ObjectFormatterTest extends BookstoreEmptyTestBase
 {
     /**
@@ -52,6 +52,9 @@ class ObjectFormatterTest extends BookstoreEmptyTestBase
             $this->fail('ObjectFormatter::format() trows an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->assertTrue(true, 'ObjectFormatter::format() trows an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $stmt->close();
         }
     }
 
@@ -148,6 +151,9 @@ class ObjectFormatterTest extends BookstoreEmptyTestBase
             $this->fail('ObjectFormatter::formatOne() throws an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->assertTrue(true, 'ObjectFormatter::formatOne() throws an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $stmt->close();
         }
     }
 

@@ -14,14 +14,14 @@ use Propel\Tests\Bookstore\Behavior\Map\Table8TableMap;
 use Propel\Tests\Bookstore\Behavior\Table6;
 use Propel\Tests\Bookstore\Behavior\Table8;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for AutoAddPkBehavior class
  *
  * @author François Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class AutoAddPkBehaviorTest extends BookstoreTestBase
 {
     /**

@@ -10,6 +10,7 @@ namespace Propel\Tests\Issues;
 
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 class DummyObject
 {
@@ -45,9 +46,8 @@ class DummyObject
 
 /**
  * This test proves the bug described in https://github.com/propelorm/Propel2/issues/1133.
- *
- * @group database
  */
+#[Group('database')]
 class Issue1133Test extends TestCase
 {
     /**

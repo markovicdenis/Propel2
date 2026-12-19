@@ -40,8 +40,6 @@ class SqlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider stripSqlCommentsDataProvider
-     *
      * @return void
      */
     #[DataProvider('stripSqlCommentsDataProvider')]
@@ -66,8 +64,6 @@ class SqlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider convertLineFeedsToUnixStyleDataProvider
-     *
      * @return void
      */
     #[DataProvider('convertLineFeedsToUnixStyleDataProvider')]
@@ -96,8 +92,6 @@ class SqlParserTest extends TestCase
     }
 
     /**
-     * @dataProvider explodeIntoStatementsDataProvider
-     *
      * @return void
      */
     #[DataProvider('explodeIntoStatementsDataProvider')]

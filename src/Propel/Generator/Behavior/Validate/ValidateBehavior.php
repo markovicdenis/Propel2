@@ -14,10 +14,14 @@ use Propel\Generator\Exception\InvalidArgumentException;
 use Propel\Generator\Model\Behavior;
 use Symfony\Component\Yaml\Parser;
 
+use function array_is_list;
 use function count;
+use function implode;
 use function is_array;
 use function is_string;
+use function preg_match;
 use function sprintf;
+use function var_export;
 
 /**
  * Validate a model object using Symfony2 Validator component
@@ -144,7 +148,7 @@ class ValidateBehavior extends Behavior
             $parameters = [
             'auto_rule' => [
                 'column' => $pk[0]->getName(),
-                'validators' => 'Type',
+                'validator' => 'Type',
                 'options' => [
                     'type' => $pk[0]->getPhpType(),
                 ],
@@ -227,10 +231,7 @@ class ValidateBehavior extends Behavior
                     throw new InvalidArgumentException('The options value, in <parameter> tag must be an array');
                 }
 
-                $opt = var_export($properties['options'], true);
-                $opt = str_replace("\n", '', $opt);
-                $opt = str_replace('  ', '', $opt);
-                $properties['options'] = $opt;
+                $properties['options'] = $this->buildConstraintArguments($properties['options']);
             }
 
             $constraints[] = $properties;
@@ -238,6 +239,51 @@ class ValidateBehavior extends Behavior
         }
 
         return $this->renderTemplate('objectLoadValidatorMetadata', ['constraints' => $constraints]);
+    }
+
+    /**
+     * Writes the options of a rule as named constructor arguments, such as `min: 3, max: 10`.
+     *
+     * Symfony Validator 8 no longer accepts an array of options, and named arguments work on every Symfony version Propel supports.
+     *
+     * @param array<mixed> $options
+     *
+     * @throws \Propel\Generator\Exception\InvalidArgumentException When an option name cannot be a named argument.
+     *
+     * @return string
+     */
+    protected function buildConstraintArguments(array $options): string
+    {
+        $arguments = [];
+        foreach ($options as $name => $value) {
+            if (!is_string($name) || !preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $name)) {
+                throw new InvalidArgumentException(sprintf('The validator option "%s" must be named after an argument of the constraint constructor.', $name));
+            }
+            $arguments[] = $name . ': ' . $this->exportValue($value);
+        }
+
+        return implode(', ', $arguments);
+    }
+
+    /**
+     * Writes a value as PHP code on one line.
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    protected function exportValue($value): string
+    {
+        if (!is_array($value)) {
+            return var_export($value, true);
+        }
+        $isList = array_is_list($value);
+        $items = [];
+        foreach ($value as $key => $item) {
+            $items[] = ($isList ? '' : var_export($key, true) . ' => ') . $this->exportValue($item);
+        }
+
+        return '[' . implode(', ', $items) . ']';
     }
 
     /**

@@ -15,6 +15,7 @@ use Propel\Common\Config\Loader\YamlFileLoader;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
 use Symfony\Component\Yaml\Exception\ParseException;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 
 class YamlFileLoaderTest extends TestCase
 {
@@ -105,10 +106,9 @@ EOF;
     }
 
     /**
-     * @requires OS ^(?!Win.*)
-     *
      * @return void
      */
+    #[RequiresOperatingSystem('^(?!Win.*)')]
     public function testYamlFileNotReadableThrowsException()
     {
         $this->expectException(InputOutputException::class);

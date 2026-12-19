@@ -31,15 +31,15 @@ use Propel\Tests\Bookstore\PublisherQuery;
 use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Bookstore\ReviewQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests a functional scenario using the Bookstore model
  *
  * @author Francois Zaninotto
  * @author Hans Lellelid <hans@xmpl.org>
- *
- * @group database
  */
+#[Group('database')]
 class BookstoreTest extends BookstoreEmptyTestBase
 {
     /**

@@ -8,9 +8,9 @@
 
 namespace Propel\Tests\Generator\Migration;
 
-/**
- * @group database
- */
+use PHPUnit\Framework\Attributes\Group;
+
+#[Group('database')]
 class ForeignKeyTest extends MigrationTestCase
 {
     /**

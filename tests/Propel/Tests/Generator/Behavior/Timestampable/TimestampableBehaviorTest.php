@@ -17,14 +17,14 @@ use Propel\Tests\Bookstore\Behavior\Table2Query;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use TableWithoutCreatedAt;
 use TableWithoutUpdatedAt;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for TimestampableBehavior class
  *
  * @author François Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class TimestampableBehaviorTest extends BookstoreTestBase
 {
     /**

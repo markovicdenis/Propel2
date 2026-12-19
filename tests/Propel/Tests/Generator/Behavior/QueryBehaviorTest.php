@@ -11,14 +11,14 @@ namespace Propel\Tests\Generator\Behavior;
 use Propel\Tests\Bookstore\Behavior\Base\testQueryFilter;
 use Propel\Tests\Bookstore\Behavior\Table3Query;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the generated query behavior hooks.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class QueryBehaviorTest extends BookstoreTestBase
 {
     /**

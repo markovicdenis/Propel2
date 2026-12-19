@@ -18,14 +18,14 @@ use Propel\Tests\Bookstore\Essay;
 use Propel\Tests\Bookstore\Publisher;
 use Propel\Tests\Bookstore\PublisherQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for Exists.
  *
  * @author Moritz Ringler
- *
- * @group database
  */
+#[Group('database')]
 class ExistsTest extends BookstoreTestBase
 {
     /**

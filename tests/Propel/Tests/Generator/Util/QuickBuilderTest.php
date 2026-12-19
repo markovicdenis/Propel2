@@ -58,8 +58,6 @@ EOF;
     }
 
     /**
-     * @dataProvider simpleSchemaProvider
-     *
      * @return void
      */
     #[DataProvider('simpleSchemaProvider')]
@@ -72,8 +70,6 @@ EOF;
     }
 
     /**
-     * @dataProvider simpleSchemaProvider
-     *
      * @return void
      */
     #[DataProvider('simpleSchemaProvider')]
@@ -99,8 +95,6 @@ EOF;
     }
 
     /**
-     * @dataProvider simpleSchemaProvider
-     *
      * @return void
      */
     #[DataProvider('simpleSchemaProvider')]
@@ -114,8 +108,6 @@ EOF;
     }
 
     /**
-     * @dataProvider simpleSchemaProvider
-     *
      * @return void
      */
     #[DataProvider('simpleSchemaProvider')]
@@ -129,8 +121,6 @@ EOF;
     }
 
     /**
-     * @dataProvider simpleSchemaProvider
-     *
      * @return void
      */
     #[DataProvider('simpleSchemaProvider')]

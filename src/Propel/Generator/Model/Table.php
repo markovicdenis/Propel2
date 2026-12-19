@@ -1306,9 +1306,9 @@ class Table extends ScopedMappingModel implements IdMethod
     }
 
     /**
-     * Returns the list of additional builders provided by the table behaviors.
+     * Returns the builder classes of the additional classes the table behaviors generate.
      *
-     * @return array
+     * @return array<class-string<\Propel\Generator\Builder\Om\AbstractOMBuilder>>
      */
     public function getAdditionalBuilders(): array
     {

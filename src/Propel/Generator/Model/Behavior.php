@@ -81,9 +81,9 @@ class Behavior extends MappingModel
     protected $dirname;
 
     /**
-     * A collection of additional builders.
+     * The builder classes of the additional classes this behavior generates.
      *
-     * @var array
+     * @var array<class-string<\Propel\Generator\Builder\Om\AbstractOMBuilder>>
      */
     protected $additionalBuilders = [];
 
@@ -501,7 +501,7 @@ class Behavior extends MappingModel
      *
      * The current object is returned by default.
      *
-     * @return $this
+     * @return object
      */
     public function getObjectBuilderModifier()
     {
@@ -513,7 +513,7 @@ class Behavior extends MappingModel
      *
      * The current object is returned by default.
      *
-     * @return $this
+     * @return object
      */
     public function getQueryBuilderModifier()
     {
@@ -525,7 +525,7 @@ class Behavior extends MappingModel
      *
      * The current object is returned by default.
      *
-     * @return $this
+     * @return object
      */
     public function getTableMapBuilderModifier()
     {
@@ -543,9 +543,9 @@ class Behavior extends MappingModel
     }
 
     /**
-     * Returns the list of additional builder objects.
+     * Returns the builder classes of the additional classes this behavior generates.
      *
-     * @return array
+     * @return array<class-string<\Propel\Generator\Builder\Om\AbstractOMBuilder>>
      */
     public function getAdditionalBuilders(): array
     {

@@ -10,14 +10,14 @@ namespace Propel\Tests\Runtime\Map;
 
 use Propel\Runtime\Propel;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for RelatedMap::getSymmetricalRelation with schemas.
  *
  * @author Ulf Hermann
- *
- * @group database
  */
+#[Group('database')]
 class RelatedMapSymmetricalWithSchemasTest extends TestCaseFixturesDatabase
 {
     protected $databaseMap;

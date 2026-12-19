@@ -156,8 +156,6 @@ EOF;
     }
 
     /**
-     * @dataProvider schemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('schemaDataProvider')]
@@ -178,8 +176,6 @@ EOF;
     }
 
     /**
-     * @dataProvider schemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('schemaDataProvider')]
@@ -194,8 +190,6 @@ EOF;
     }
 
     /**
-     * @dataProvider schemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('schemaDataProvider')]
@@ -213,8 +207,6 @@ EOF;
     }
 
     /**
-     * @dataProvider schemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('schemaDataProvider')]
@@ -236,8 +228,6 @@ EOF;
     }
 
     /**
-     * @dataProvider schemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('schemaDataProvider')]
@@ -441,8 +431,6 @@ EOF;
     }
 
     /**
-     * @dataProvider customPkSchemaDataProvider
-     *
      * @return void
      */
     #[DataProvider('customPkSchemaDataProvider')]

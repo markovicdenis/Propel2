@@ -105,8 +105,6 @@ class InModelCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForNotEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForNotEmptyValues')]
@@ -134,8 +132,6 @@ class InModelCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForEmptyValues')]
@@ -153,8 +149,6 @@ class InModelCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForEmptyValues')]
@@ -172,8 +166,6 @@ class InModelCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForEmptyValues')]

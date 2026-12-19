@@ -9,6 +9,8 @@
 namespace Propel\Tests\Generator\Model;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Propel\Generator\Model\Column;
+use Propel\Generator\Model\Domain;
 use Propel\Generator\Model\Index;
 
 use function strlen;
@@ -20,11 +22,6 @@ use function strlen;
  */
 class IndexTest extends ModelTestCase
 {
-    protected static function createProviderInstance(): self
-    {
-        return new self('provider');
-    }
-
     /**
      * @return void
      */
@@ -206,12 +203,11 @@ class IndexTest extends ModelTestCase
 
     public static function provideColumnDefinitions()
     {
-        $test = self::createProviderInstance();
-
+        // Real columns and not mocks: PHPUnit 13 creates no mock outside a running test.
         $dataset[0][] = [
-            $test->getColumnMock('foo', [ 'size' => 100 ]),
-            $test->getColumnMock('bar', [ 'size' => 5   ]),
-            $test->getColumnMock('baz', [ 'size' => 0   ]),
+            self::sizedColumn('foo', 100),
+            self::sizedColumn('bar', 5),
+            self::sizedColumn('baz', 0),
         ];
 
         $dataset[1][] = [
@@ -221,6 +217,14 @@ class IndexTest extends ModelTestCase
         ];
 
         return $dataset;
+    }
+
+    private static function sizedColumn(string $name, int $size): Column
+    {
+        $column = new Column($name);
+        $column->setDomain(new Domain(null, null, $size));
+
+        return $column;
     }
 
     /**

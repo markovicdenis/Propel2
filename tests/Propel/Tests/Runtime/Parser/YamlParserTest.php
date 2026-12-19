@@ -22,7 +22,7 @@ class YamlParserTest extends TestCase
     public static function arrayYAMLConversionDataProvider()
     {
         return [
-            [[], '{  }', 'empty array'],
+            [[], '{}', 'empty array'],
             [[1, 2, 3],
         "- 1
 - 2
@@ -77,32 +77,34 @@ b2: 2
     }
 
     /**
-     * @dataProvider arrayYAMLConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayYAMLConversionDataProvider')]
     public function testFromArray($arrayData, $YAMLData, $type)
     {
         $parser = new YamlParser();
-        $this->assertEquals($YAMLData, $parser->fromArray($arrayData), 'YamlParser::fromArray() converts from ' . $type . ' correctly');
+        $this->assertEquals($YAMLData, self::emptyMapAsSymfony8($parser->fromArray($arrayData)), 'YamlParser::fromArray() converts from ' . $type . ' correctly');
     }
 
     /**
-     * @dataProvider arrayYAMLConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayYAMLConversionDataProvider')]
     public function testToYAML($arrayData, $YAMLData, $type)
     {
         $parser = new YamlParser();
-        $this->assertEquals($YAMLData, $parser->toYAML($arrayData), 'YamlParser::toYAML() converts from ' . $type . ' correctly');
+        $this->assertEquals($YAMLData, self::emptyMapAsSymfony8($parser->toYAML($arrayData)), 'YamlParser::toYAML() converts from ' . $type . ' correctly');
     }
 
     /**
-     * @dataProvider arrayYAMLConversionDataProvider
-     *
+     * Symfony Yaml before 8 dumps an empty map as '{  }', and 8 as '{}'.
+     */
+    private static function emptyMapAsSymfony8(string $yaml): string
+    {
+        return str_replace('{  }', '{}', $yaml);
+    }
+
+    /**
      * @return void
      */
     #[DataProvider('arrayYAMLConversionDataProvider')]
@@ -113,8 +115,6 @@ b2: 2
     }
 
     /**
-     * @dataProvider arrayYAMLConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayYAMLConversionDataProvider')]
@@ -166,8 +166,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToYAMLDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToYAMLDataProvider')]
@@ -178,8 +176,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToYAMLDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToYAMLDataProvider')]

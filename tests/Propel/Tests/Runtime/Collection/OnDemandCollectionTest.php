@@ -16,14 +16,14 @@ use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Propel;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for OnDemandCollection.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class OnDemandCollectionTest extends BookstoreEmptyTestBase
 {
     /**

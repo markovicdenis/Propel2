@@ -87,8 +87,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toXmlDataProvider
-     *
      * @return void
      */
     #[DataProvider('toXmlDataProvider')]
@@ -98,8 +96,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toXmlDataProvider
-     *
      * @return void
      */
     #[DataProvider('toXmlDataProvider')]
@@ -149,8 +145,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toYamlDataProvider
-     *
      * @return void
      */
     #[DataProvider('toYamlDataProvider')]
@@ -160,8 +154,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toYamlDataProvider
-     *
      * @return void
      */
     #[DataProvider('toYamlDataProvider')]
@@ -206,8 +198,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toJsonDataProvider
-     *
      * @return void
      */
     #[DataProvider('toJsonDataProvider')]
@@ -217,8 +207,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toJsonDataProvider
-     *
      * @return void
      */
     #[DataProvider('toJsonDataProvider')]
@@ -247,8 +235,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toCsvDataProvider
-     *
      * @return void
      */
     #[DataProvider('toCsvDataProvider')]
@@ -258,8 +244,6 @@ EOF;
     }
 
     /**
-     * @dataProvider toCsvDataProvider
-     *
      * @return void
      */
     #[DataProvider('toCsvDataProvider')]

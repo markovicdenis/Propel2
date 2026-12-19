@@ -17,13 +17,14 @@ use Propel\Generator\Util\QuickBuilder;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Propel;
 use Propel\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for I18nBehavior class query modifier
  *
  * @author François Zaninotto
- * @group teschd
  */
+#[Group('teschd')]
 class I18nBehaviorQueryBuilderModifierTest extends TestCase
 {
     /**

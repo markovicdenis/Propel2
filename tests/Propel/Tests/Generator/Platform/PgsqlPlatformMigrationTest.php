@@ -30,8 +30,6 @@ class PgsqlPlatformMigrationTest extends PlatformMigrationTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetModifyDatabaseDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyDatabaseDDL')]
@@ -68,8 +66,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetRenameTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameTableDDL')]
@@ -82,8 +78,6 @@ ALTER TABLE "foo1" RENAME TO "foo2";
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableDDL')]
@@ -120,8 +114,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableColumnsDDL')]
@@ -140,8 +132,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTablePrimaryKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTablePrimaryKeysDDL')]
@@ -158,8 +148,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableIndicesDDL')]
@@ -184,8 +172,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysDDL')]
@@ -210,8 +196,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSqlDDL')]
@@ -234,8 +218,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSql2DDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSql2DDL')]
@@ -248,8 +230,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetRemoveColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRemoveColumnDDL')]
@@ -262,8 +242,6 @@ ALTER TABLE "foo" DROP COLUMN "bar";
     }
 
     /**
-     * @dataProvider providerForTestGetRenameColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameColumnDDL')]
@@ -276,8 +254,6 @@ ALTER TABLE "foo" RENAME COLUMN "bar1" TO "bar2";
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnDDL')]
@@ -344,8 +320,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnsDDL')]
@@ -362,8 +336,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnDDL')]
@@ -376,8 +348,6 @@ ALTER TABLE "foo" ADD "bar" INTEGER;
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnsDDL')]
@@ -457,8 +427,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnRemoveDefaultValueDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnRemoveDefaultValueDDL')]
@@ -473,8 +441,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSql3DDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSql3DDL')]
@@ -484,8 +450,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSql4DDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSql4DDL')]
@@ -495,8 +459,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestMigrateToUUIDColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateToUUIDColumn')]
@@ -515,8 +477,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestMigrateToUuidBinColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateToUuidBinColumn')]
@@ -533,8 +493,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestMigrateToCitextColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateToCitextColumn')]
@@ -549,8 +507,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestMigrateFromCitextColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateFromCitextColumn')]
@@ -565,8 +521,6 @@ END;
     }
 
     /**
-     * @dataProvider providerForTestMigrateCitextToTextColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateCitextToTextColumn')]

@@ -19,6 +19,8 @@ use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\Collection\ArrayCollection;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function call_user_func;
 use function count;
@@ -27,9 +29,8 @@ use function count;
  * Test class for PropelQuery
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class PropelQueryTest extends BookstoreTestBase
 {
     /**
@@ -197,9 +198,7 @@ class PropelQueryTest extends BookstoreTestBase
         $this->assertNotNull($result);
     }
 
-    /**
-     * @dataProvider findMethodsProvider
-     */
+    #[DataProvider('findMethodsProvider')]
     public function testReturnTypeOfFind(string $findMethodName, $findMethodArg)
     {
         $queryTypes = [

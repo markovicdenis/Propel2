@@ -12,14 +12,14 @@ use Propel\Tests\BookstoreSchemas\Book;
 use Propel\Tests\BookstoreSchemas\Map\BookTableMap;
 use Propel\Tests\BookstoreSchemas\SecondHandBook;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for ConcreteInheritanceBehavior class
  *
  * @author François Zaniontto
- *
- * @group database
  */
+#[Group('database')]
 class ConcreteInheritanceBehaviorWithSchemaTest extends TestCaseFixturesDatabase
 {
     /**

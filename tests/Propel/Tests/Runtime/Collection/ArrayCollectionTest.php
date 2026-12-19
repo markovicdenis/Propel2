@@ -21,14 +21,14 @@ use Propel\Tests\Bookstore\Country;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ObjectCollection.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ArrayCollectionTest extends BookstoreEmptyTestBase
 {
     /**

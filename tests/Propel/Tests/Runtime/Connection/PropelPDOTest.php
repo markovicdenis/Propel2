@@ -23,12 +23,13 @@ use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\AuthorTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 /**
  * Test for PropelPDO subclass.
- *
- * @group database
  */
+#[Group('database')]
 class PropelPDOTest extends BookstoreTestBase
 {
     /**
@@ -83,10 +84,9 @@ class PropelPDOTest extends BookstoreTestBase
     }
 
     /**
-     * @doesNotPerformAssertions
-     *
      * @return void
      */
+    #[DoesNotPerformAssertions]
     public function testPdoSignature()
     {
         $con = $this->con;
@@ -249,10 +249,9 @@ class PropelPDOTest extends BookstoreTestBase
     /**
      * @link http://trac.propelorm.org/ticket/699
      *
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testNestedTransactionRollBackSwallow()
     {
         $con = $this->con;

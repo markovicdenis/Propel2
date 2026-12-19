@@ -141,8 +141,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestFormatMemory
-     *
      * @return void
      */
     #[DataProvider('providerForTestFormatMemory')]
@@ -164,8 +162,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestFormatMemoryPrecision
-     *
      * @return void
      */
     #[DataProvider('providerForTestFormatMemoryPrecision')]
@@ -194,8 +190,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestFormatDuration
-     *
      * @return void
      */
     #[DataProvider('providerForTestFormatDuration')]
@@ -217,8 +211,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestFormatDurationPrecision
-     *
      * @return void
      */
     #[DataProvider('providerForTestFormatDurationPrecision')]
@@ -252,8 +244,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestToPrecision
-     *
      * @return void
      */
     #[DataProvider('providerForTestToPrecision')]
@@ -276,8 +266,6 @@ class ProfilerTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForTestToPrecisionPrecision
-     *
      * @return void
      */
     #[DataProvider('providerForTestToPrecisionPrecision')]

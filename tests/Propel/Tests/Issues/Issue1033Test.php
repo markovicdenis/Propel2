@@ -11,12 +11,12 @@ namespace Propel\Tests\Issues;
 use Exception;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * This test proves the bug described in https://github.com/propelorm/Propel2/issues/1033.
- *
- * @group database
  */
+#[Group('database')]
 class Issue1033Test extends BookstoreTestBase
 {
     /**

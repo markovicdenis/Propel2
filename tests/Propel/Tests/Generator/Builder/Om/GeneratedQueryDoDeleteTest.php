@@ -54,8 +54,6 @@ use function count;
  *
  * @see BookstoreDataPopulator
  * @author Hans Lellelid <hans@xmpl.org>
- *
- * @group database
  */
 #[\PHPUnit\Framework\Attributes\Group('database')]
 class GeneratedQueryDoDeleteTest extends BookstoreEmptyTestBase

@@ -429,8 +429,6 @@ class TableMapBuilderTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider stringifyDataProvider
-     *
      * @param bool|int|float|string|array|null $scalarData
      * @param string $message
      *

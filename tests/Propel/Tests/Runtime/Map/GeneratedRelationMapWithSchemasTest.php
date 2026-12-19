@@ -11,12 +11,12 @@ namespace Propel\Tests\Runtime\Map;
 use Propel\Runtime\Map\RelationMap;
 use Propel\Runtime\Propel;
 use Propel\Tests\TestCaseFixturesDatabase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * @author Ulf Hermann
- *
- * @group database
  */
+#[Group('database')]
 class GeneratedRelationMapWithSchemasTest extends TestCaseFixturesDatabase
 {
     /**

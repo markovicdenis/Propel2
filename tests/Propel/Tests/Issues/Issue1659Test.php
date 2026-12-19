@@ -10,14 +10,14 @@ namespace Propel\Tests\Issues;
 
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCaseFixtures;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test : Propel should not allow incomplete foreign key references when foreign table has a composite primary key
  * Issue described in https://github.com/propelorm/Propel2/issues/675.
  * Originally described in http://stackoverflow.com/questions/7947085/are-incomplete-key-references-in-propel-useful
- *
- * @group model
  */
+#[Group('model')]
 class Issue1659Test extends TestCaseFixtures
 {
     /**

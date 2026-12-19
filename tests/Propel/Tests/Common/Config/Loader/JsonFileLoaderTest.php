@@ -15,6 +15,7 @@ use Propel\Common\Config\FileLocator;
 use Propel\Common\Config\Loader\JsonFileLoader;
 use Propel\Tests\TestCase;
 use Propel\Generator\Util\VfsTrait;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystem;
 
 class JsonFileLoaderTest extends TestCase
 {
@@ -101,10 +102,9 @@ EOF;
     }
 
     /**
-     * @requires OS ^(?!Win.*)
-     *
      * @return void
      */
+    #[RequiresOperatingSystem('^(?!Win.*)')]
     public function testJsonFileNotReadableThrowsException()
     {
         $this->expectException(InputOutputException::class);

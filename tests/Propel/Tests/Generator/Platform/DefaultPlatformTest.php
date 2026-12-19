@@ -42,8 +42,6 @@ class DefaultPlatformTest extends TestCase
     }
 
     /**
-     * @dataProvider provideValidBooleanValues
-     *
      * @return void
      */
     #[DataProvider('provideValidBooleanValues')]
@@ -70,8 +68,6 @@ class DefaultPlatformTest extends TestCase
     }
 
     /**
-     * @dataProvider provideInvalidBooleanValues
-     *
      * @return void
      */
     #[DataProvider('provideInvalidBooleanValues')]
@@ -168,8 +164,6 @@ class DefaultPlatformTest extends TestCase
     }
 
     /**
-     * @dataProvider getColumnDefaultValueDDLDataProvider
-     *
      * @return void
      */
     #[DataProvider('getColumnDefaultValueDDLDataProvider')]
@@ -190,8 +184,6 @@ class DefaultPlatformTest extends TestCase
     }
 
     /**
-     * @dataProvider getColumnBindingDataProvider
-     *
      * @return void
      */
     #[DataProvider('getColumnBindingDataProvider')]

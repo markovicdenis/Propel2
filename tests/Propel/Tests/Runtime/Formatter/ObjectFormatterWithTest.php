@@ -28,6 +28,7 @@ use Propel\Tests\Bookstore\Publisher;
 use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
@@ -35,9 +36,8 @@ use function count;
  * Test class for ObjectFormatter when Criteria uses with().
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ObjectFormatterWithTest extends BookstoreEmptyTestBase
 {
     /**

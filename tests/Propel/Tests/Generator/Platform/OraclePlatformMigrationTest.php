@@ -26,8 +26,6 @@ class OraclePlatformMigrationTest extends PlatformMigrationTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetModifyDatabaseDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyDatabaseDDL')]
@@ -73,8 +71,6 @@ ALTER TABLE foo2
     }
 
     /**
-     * @dataProvider providerForTestGetRenameTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameTableDDL')]
@@ -87,8 +83,6 @@ ALTER TABLE foo1 RENAME TO foo2;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableDDL')]
@@ -128,8 +122,6 @@ ALTER TABLE foo ADD CONSTRAINT foo1_fk_1
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableColumnsDDL')]
@@ -152,8 +144,6 @@ ALTER TABLE foo ADD
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTablePrimaryKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTablePrimaryKeysDDL')]
@@ -168,8 +158,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_pk PRIMARY KEY (id,bar);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableIndicesDDL')]
@@ -192,8 +180,6 @@ CREATE INDEX bar_baz_fk ON foo (id,bar,baz);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysDDL')]
@@ -214,8 +200,6 @@ ALTER TABLE foo1 ADD CONSTRAINT foo1_fk_2
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSqlDDL')]
@@ -233,8 +217,6 @@ ALTER TABLE foo1 ADD CONSTRAINT foo1_fk_1
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSql2DDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSql2DDL')]
@@ -247,8 +229,6 @@ ALTER TABLE foo1 ADD CONSTRAINT foo1_fk_1
     }
 
     /**
-     * @dataProvider providerForTestGetRemoveColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRemoveColumnDDL')]
@@ -261,8 +241,6 @@ ALTER TABLE foo DROP COLUMN bar;
     }
 
     /**
-     * @dataProvider providerForTestGetRenameColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameColumnDDL')]
@@ -275,8 +253,6 @@ ALTER TABLE foo RENAME COLUMN bar1 TO bar2;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnDDL')]
@@ -289,8 +265,6 @@ ALTER TABLE foo MODIFY bar FLOAT(3);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnsDDL')]
@@ -307,8 +281,6 @@ ALTER TABLE foo MODIFY
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnDDL')]
@@ -321,8 +293,6 @@ ALTER TABLE foo ADD bar NUMBER;
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnsDDL')]
@@ -537,8 +507,6 @@ ALTER TABLE foo2
     }
 
     /**
-     * @dataProvider providerForTestMigrateToUUIDColumn
-     *
      * @return void
      */
     #[DataProvider('providerForTestMigrateToUUIDColumn')]

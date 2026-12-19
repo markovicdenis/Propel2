@@ -22,6 +22,8 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function count;
 use function is_array;
@@ -32,9 +34,8 @@ use function is_string;
  *
  * @author Christopher Elkins <celkins@scardini.com>
  * @author Sam Joseph <sam@neurogrid.com>
- *
- * @group database
  */
+#[Group('database')]
 class CriteriaTest extends BookstoreTestBase
 {
     /**
@@ -1017,10 +1018,9 @@ class CriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testHavingAlias()
     {
         $c = new Criteria();
@@ -1059,10 +1059,9 @@ class CriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @group mysql
-     *
      * @return void
      */
+    #[Group('mysql')]
     public function testHavingAliasRaw()
     {
         $c = new Criteria();
@@ -1298,10 +1297,9 @@ class CriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider dataLimit
-     *
      * @return void
      */
+    #[DataProvider('dataLimit')]
     public function testLimit($limit, $expected)
     {
         $c = new Criteria();
@@ -1311,7 +1309,7 @@ class CriteriaTest extends BookstoreTestBase
         $this->assertSame($c, $c2, 'setLimit() returns the current Criteria');
     }
 
-    public function dataLimit()
+    public static function dataLimit()
     {
         return [
             'Negative value' => [
@@ -1371,10 +1369,9 @@ class CriteriaTest extends BookstoreTestBase
     }
 
     /**
-     * @dataProvider dataOffset
-     *
      * @return void
      */
+    #[DataProvider('dataOffset')]
     public function testOffset($offset, $expected)
     {
         $c = new Criteria();
@@ -1384,7 +1381,7 @@ class CriteriaTest extends BookstoreTestBase
         $this->assertSame($c, $c2, 'setOffset() returns the current Criteria');
     }
 
-    public function dataOffset()
+    public static function dataOffset()
     {
         return [
             'Negative value' => [

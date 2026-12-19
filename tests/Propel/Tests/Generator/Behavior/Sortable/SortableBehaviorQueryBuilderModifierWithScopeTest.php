@@ -13,14 +13,14 @@ use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Tests\Bookstore\Behavior\Map\SortableTable12TableMap;
 use Propel\Tests\Bookstore\Behavior\SortableTable12;
 use Propel\Tests\Bookstore\Behavior\SortableTable12Query;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class query modifier when the scope is enabled
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorQueryBuilderModifierWithScopeTest extends TestCase
 {
     /**

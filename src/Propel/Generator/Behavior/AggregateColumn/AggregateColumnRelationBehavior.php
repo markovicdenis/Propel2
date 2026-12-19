@@ -9,9 +9,14 @@
 namespace Propel\Generator\Behavior\AggregateColumn;
 
 use Propel\Generator\Builder\Om\AbstractOMBuilder;
+use Propel\Generator\Exception\LogicException;
 use Propel\Generator\Model\Behavior;
 use Propel\Generator\Model\ForeignKey;
 use Propel\Generator\Model\Table;
+
+use function preg_quote;
+use function preg_replace_callback;
+use function sprintf;
 
 /**
  * Keeps an aggregate column updated with related table
@@ -101,8 +106,12 @@ protected \$old{$relationName}{$aggregateName};
     }
 
     /**
+     * Makes the relation setter remember the previous related object, so that saving recomputes its aggregate too.
+     *
      * @param string $script
      * @param \Propel\Generator\Builder\Om\AbstractOMBuilder $builder
+     *
+     * @throws \Propel\Generator\Exception\LogicException When the generated class has no setter for the relation.
      *
      * @return void
      */
@@ -111,14 +120,19 @@ protected \$old{$relationName}{$aggregateName};
         $relationName = $this->getRelationName($builder);
         $aggregateName = $this->getParameter('aggregate_name');
         $relatedClass = $builder->getClassNameFromBuilder($builder->getNewStubObjectBuilder($this->getForeignTable()));
-        $search = "    public function set{$relationName}({$relatedClass} \$v = null)
-    {";
-        $replace = $search . "
+        $hook = "
         // aggregate_column_relation behavior
         if (null !== \$this->a{$relationName} && \$v !== \$this->a{$relationName}) {
             \$this->old{$relationName}{$aggregateName} = \$this->a{$relationName};
         }";
-        $script = str_replace($search, $replace, $script);
+
+        // ObjectBuilder::addFKMutator() writes "?Class $v = null" for a nullable foreign key and "Class $v" otherwise.
+        $pattern = '/^    public function set' . preg_quote($relationName, '/') . '\(\??' . preg_quote($relatedClass, '/') . ' \$v(?: = null)?\)\s*\{/m';
+        $patched = preg_replace_callback($pattern, static fn (array $setter): string => $setter[0] . $hook, $script, 1, $count);
+        if ($patched === null || $count !== 1) {
+            throw new LogicException(sprintf('The aggregate_column_relation behavior found no set%s(%s $v) method to extend.', $relationName, $relatedClass));
+        }
+        $script = $patched;
     }
 
     /**

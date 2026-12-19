@@ -25,6 +25,7 @@ use Propel\Runtime\ServiceContainer\StandardServiceContainer;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\TestCaseFixtures;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the Pgsql adapter
@@ -97,9 +98,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
      * Test `applyLock`
      *
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testSimpleLock(): void
     {
         $c = new BookQuery();
@@ -117,9 +117,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
      * Test `applyLock`
      *
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testComplexLock(): void
     {
         $c = new BookQuery();
@@ -137,9 +136,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
      * Test `applyLock`
      *
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testSkipLockedLock(): void
     {
         $c = new BookQuery();
@@ -155,9 +153,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testSubQueryWithSharedLock()
     {
         $subCriteria = new BookQuery();
@@ -177,9 +174,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testOrderByAggregateAliasUsesUnderlyingExpression()
     {
         $query = BookQuery::create()
@@ -198,9 +194,8 @@ class PgsqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group pgsql
      */
+    #[Group('pgsql')]
     public function testOrderByAliasedExtraAggregationUsesUnderlyingExpression()
     {
         $query = new class () extends BookQuery {
@@ -228,11 +223,10 @@ class PgsqlAdapterTest extends TestCaseFixtures
     }
 
     /**
-     * @group database
-     * @group pgsql
-     *
      * @return void
      */
+    #[Group('database')]
+    #[Group('pgsql')]
     public function testGroupedOpaqueColumnsUseAnyValue(): void
     {
         $tableMap = new TableMap('grouped_value', new DatabaseMap('pgsql'));

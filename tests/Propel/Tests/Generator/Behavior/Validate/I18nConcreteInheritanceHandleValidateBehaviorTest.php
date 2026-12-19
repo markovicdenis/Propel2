@@ -15,15 +15,15 @@ use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Constraints\Type;
 use Symfony\Component\Validator\Mapping\Factory\LazyLoadingMetadataFactory;
 use Symfony\Component\Validator\Mapping\Loader\StaticMethodLoader;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for interaction between I18n behavior, ConcreteInheritance behavior
  * and Validate behavior.
  *
  * @author Cristiano Cinotti
- *
- * @group database
  */
+#[Group('database')]
 class I18nConcreteInheritanceHandleValidateBehaviorTest extends BookstoreTestBase
 {
     protected $metadataFactory;

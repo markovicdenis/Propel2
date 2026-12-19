@@ -16,6 +16,7 @@ use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use UnexpectedValueException;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
@@ -23,9 +24,8 @@ use function count;
  * Test class for Collection.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class CollectionTest extends BookstoreTestBase
 {
     /**

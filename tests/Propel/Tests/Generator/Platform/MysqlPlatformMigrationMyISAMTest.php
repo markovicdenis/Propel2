@@ -64,8 +64,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyDatabaseDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyDatabaseDDL')]
@@ -103,8 +101,6 @@ SET FOREIGN_KEY_CHECKS = 1;
     }
 
     /**
-     * @dataProvider providerForTestGetRenameTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameTableDDL')]
@@ -117,8 +113,6 @@ RENAME TABLE `foo1` TO `foo2`;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableDDL')]
@@ -147,8 +141,6 @@ CREATE INDEX `baz_fk` ON `foo` (`baz3`);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableColumnsDDL')]
@@ -165,8 +157,6 @@ ALTER TABLE `foo` ADD `baz3` TEXT AFTER `baz`;
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTablePrimaryKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTablePrimaryKeysDDL')]
@@ -181,8 +171,6 @@ ALTER TABLE `foo` ADD PRIMARY KEY (`id`,`bar`);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableIndicesDDL')]
@@ -205,8 +193,6 @@ CREATE INDEX `bar_baz_fk` ON `foo` (`id`, `bar`, `baz`);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysDDL')]
@@ -217,8 +203,6 @@ CREATE INDEX `bar_baz_fk` ON `foo` (`id`, `bar`, `baz`);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSqlDDL')]
@@ -231,8 +215,6 @@ CREATE INDEX `bar_baz_fk` ON `foo` (`id`, `bar`, `baz`);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyTableForeignKeysSkipSql2DDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyTableForeignKeysSkipSql2DDL')]
@@ -245,8 +227,6 @@ CREATE INDEX `bar_baz_fk` ON `foo` (`id`, `bar`, `baz`);
     }
 
     /**
-     * @dataProvider providerForTestGetRemoveColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRemoveColumnDDL')]
@@ -259,8 +239,6 @@ ALTER TABLE `foo` DROP `bar`;
     }
 
     /**
-     * @dataProvider providerForTestGetRenameColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetRenameColumnDDL')]
@@ -273,8 +251,6 @@ ALTER TABLE `foo` CHANGE `bar1` `bar2` DOUBLE(2);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnDDL')]
@@ -287,8 +263,6 @@ ALTER TABLE `foo` CHANGE `bar` `bar` DOUBLE(3);
     }
 
     /**
-     * @dataProvider providerForTestGetModifyColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetModifyColumnsDDL')]
@@ -303,8 +277,6 @@ ALTER TABLE `foo` CHANGE `bar2` `bar2` INTEGER NOT NULL;
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnDDL')]
@@ -317,8 +289,6 @@ ALTER TABLE `foo` ADD `bar` INTEGER AFTER `id`;
     }
 
     /**
-     * @dataProvider providerForTestGetAddColumnsDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddColumnsDDL')]

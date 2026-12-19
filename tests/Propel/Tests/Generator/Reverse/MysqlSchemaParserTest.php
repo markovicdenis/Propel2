@@ -12,15 +12,15 @@ use PDO;
 use Propel\Generator\Model\ColumnDefaultValue;
 use Propel\Generator\Reverse\MysqlSchemaParser;
 use Propel\Tests\Bookstore\Map\BookTableMap;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for Mysql database schema parser.
  *
  * @author William Durand
- *
- * @group database
- * @group mysql
  */
+#[Group('database')]
+#[Group('mysql')]
 class MysqlSchemaParserTest extends AbstractSchemaParserTest
 {
     /**

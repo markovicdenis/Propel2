@@ -12,14 +12,14 @@ use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ModelCriteria.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ModelCriteriaHooksTest extends BookstoreTestBase
 {
     /**

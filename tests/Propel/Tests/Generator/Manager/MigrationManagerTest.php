@@ -15,12 +15,11 @@ use Propel\Generator\Config\GeneratorConfig;
 use Propel\Generator\Manager\MigrationManager;
 use Propel\Generator\Platform\DefaultPlatform;
 use Propel\Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
 
 use function sprintf;
 
-/**
- * @group database
- */
+#[Group('database')]
 class MigrationManagerTest extends TestCase
 {
     /**

@@ -16,14 +16,14 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for StatementFormatter.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class StatementFormatterTest extends BookstoreEmptyTestBase
 {
     /**
@@ -49,6 +49,9 @@ class StatementFormatterTest extends BookstoreEmptyTestBase
             $this->assertTrue(true, 'StatementFormatter::format() does not trow an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->fail('StatementFormatter::format() does not trow an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $stmt->close();
         }
     }
 
@@ -119,6 +122,9 @@ class StatementFormatterTest extends BookstoreEmptyTestBase
             $this->assertTrue(true, 'StatementFormatter::formatOne() does not trow an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->fail('StatementFormatter::formatOne() does not trow an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $stmt->close();
         }
     }
 

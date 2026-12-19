@@ -18,6 +18,7 @@ use Propel\Tests\Bookstore\Behavior\AggregateMultipleScoreQuery;
 use Propel\Tests\Bookstore\Behavior\Map\AggregateMultipleScoreGroupTableMap;
 use Propel\Tests\Bookstore\Behavior\Map\AggregateMultipleScoreTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 use function count;
 
@@ -27,9 +28,8 @@ use function count;
  * Uses the tables defined in tests/Fixtures/bookstore/behavior-aggregate-multiple-schema.xml
  *
  * @author Moritz Ringler
- *
- * @group database
  */
+#[Group('database')]
 class AggregateMultipleColumnsBehaviorTest extends BookstoreTestBase
 {
     /**

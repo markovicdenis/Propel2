@@ -12,12 +12,12 @@ use DateTime;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCase;
 use Timing;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Regression test for https://github.com/propelorm/Propel2/issues/768
- *
- * @group database
  */
+#[Group('database')]
 class Issue768Test extends TestCase
 {
     /**

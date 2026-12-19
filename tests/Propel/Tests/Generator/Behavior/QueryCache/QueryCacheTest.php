@@ -15,14 +15,14 @@ use Propel\Runtime\Util\PropelModelPager;
 use Propel\Tests\Bookstore\Behavior\QuerycacheTable1;
 use Propel\Tests\Bookstore\Behavior\QuerycacheTable1Query;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Class QueryCacheTest
  *
  * @author Manuel Raynaud <mraynaud@openstudio.fr>
- *
- * @group database
  */
+#[Group('database')]
 class QueryCacheTest extends BookstoreTestBase
 {
     /**

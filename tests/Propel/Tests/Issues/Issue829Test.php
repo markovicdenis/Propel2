@@ -13,12 +13,12 @@ use Map\Table829TableMap;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCase;
 use Table829;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Regression test for https://github.com/propelorm/Propel2/issues/829
- *
- * @group database
  */
+#[Group('database')]
 class Issue829Test extends TestCase
 {
     /**

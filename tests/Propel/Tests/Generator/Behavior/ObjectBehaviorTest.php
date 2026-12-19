@@ -11,14 +11,14 @@ namespace Propel\Tests\Generator\Behavior;
 use Propel\Tests\Bookstore\Behavior\Base\testObjectFilter;
 use Propel\Tests\Bookstore\Behavior\Table3;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the generated Object behavior hooks.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ObjectBehaviorTest extends BookstoreTestBase
 {
     /**

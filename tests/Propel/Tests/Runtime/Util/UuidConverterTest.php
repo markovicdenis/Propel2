@@ -24,7 +24,6 @@ class UuidConverterTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider uuidDataProvider
      * @return void
      */
     #[DataProvider('uuidDataProvider')]
@@ -35,7 +34,6 @@ class UuidConverterTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider uuidDataProvider
      * @return void
      */
     #[DataProvider('uuidDataProvider')]
@@ -54,7 +52,6 @@ class UuidConverterTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider uuidDataProvider
      * @return void
      */
     #[DataProvider('uuidDataProvider')]
@@ -66,7 +63,6 @@ class UuidConverterTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider uuidDataProvider
      * @return void
      */
     #[DataProvider('uuidDataProvider')]

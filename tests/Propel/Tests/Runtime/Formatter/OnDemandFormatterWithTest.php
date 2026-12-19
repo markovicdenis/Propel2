@@ -22,14 +22,14 @@ use Propel\Tests\Bookstore\Map\ReviewTableMap;
 use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for OnDemandFormatter when Criteria uses with().
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class OnDemandFormatterWithTest extends BookstoreEmptyTestBase
 {
     /**

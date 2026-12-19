@@ -74,8 +74,6 @@ class SqlitePlatformTest extends PlatformTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDL')]
@@ -120,8 +118,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesSkipSQLDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesSkipSQLDDL')]
@@ -133,8 +129,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSimplePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSimplePK')]
@@ -153,8 +147,6 @@ CREATE TABLE [foo]
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLNonIntegerPK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLNonIntegerPK')]
@@ -174,8 +166,6 @@ CREATE TABLE [foo]
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLCompositePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLCompositePK')]
@@ -195,8 +185,6 @@ CREATE TABLE [foo]
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLUniqueIndex
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLUniqueIndex')]
@@ -295,8 +283,6 @@ DROP TABLE IF EXISTS [foo];
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -308,8 +294,6 @@ DROP TABLE IF EXISTS [foo];
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -321,8 +305,6 @@ DROP TABLE IF EXISTS [foo];
     }
 
     /**
-     * @dataProvider providerForTestGetIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndicesDDL')]
@@ -337,8 +319,6 @@ CREATE INDEX [foo_index] ON [foo] ([bar1]);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -351,8 +331,6 @@ CREATE INDEX [babar] ON [foo] ([bar1],[bar2]);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -365,8 +343,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -377,8 +353,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetUniqueDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetUniqueDDL')]
@@ -389,8 +363,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeysDDL')]
@@ -401,8 +373,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -413,8 +383,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -425,8 +393,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -451,8 +417,6 @@ DROP INDEX [babar];
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidColumns')]
@@ -471,8 +435,6 @@ CREATE TABLE [foo]
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidBinaryColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidBinaryColumns')]

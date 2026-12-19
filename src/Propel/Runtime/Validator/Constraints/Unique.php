@@ -8,6 +8,7 @@
 
 namespace Propel\Runtime\Validator\Constraints;
 
+use Symfony\Component\Validator\Attribute\HasNamedArguments;
 use Symfony\Component\Validator\Constraint;
 
 class Unique extends Constraint
@@ -21,4 +22,21 @@ class Unique extends Constraint
      * @var string
      */
     public $column = '';
+
+    /**
+     * Takes named arguments, as Symfony Validator 8 no longer accepts an array of options.
+     *
+     * @param string|null $message
+     * @param string|null $column
+     * @param array<string>|null $groups
+     * @param mixed $payload
+     */
+    #[HasNamedArguments]
+    public function __construct(?string $message = null, ?string $column = null, ?array $groups = null, mixed $payload = null)
+    {
+        parent::__construct(null, $groups, $payload);
+
+        $this->message = $message ?? $this->message;
+        $this->column = $column ?? $this->column;
+    }
 }

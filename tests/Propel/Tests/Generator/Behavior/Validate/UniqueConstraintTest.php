@@ -11,14 +11,14 @@ namespace Propel\Tests\Generator\Behavior\Validate;
 use Propel\Tests\Bookstore\Behavior\ValidateBook as Book;
 use Propel\Tests\Bookstore\Behavior\ValidatePublisher as Publisher;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for Unique Constraint
  *
  * @author Cristiano Cinotti
- *
- * @group database
  */
+#[Group('database')]
 class UniqueConstraintTest extends BookstoreTestBase
 {
     /**

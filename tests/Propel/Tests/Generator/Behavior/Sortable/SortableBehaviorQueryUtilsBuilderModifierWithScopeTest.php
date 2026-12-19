@@ -11,14 +11,14 @@ namespace Propel\Tests\Generator\Behavior\Sortable;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Tests\Bookstore\Behavior\Map\SortableTable12TableMap;
 use Propel\Tests\Bookstore\Behavior\SortableTable12Query;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class
  *
  * @author Massimiliano Arione
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorQueryUtilsBuilderModifierWithScopeTest extends TestCase
 {
     /**

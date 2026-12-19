@@ -81,7 +81,7 @@ class NestedSetBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\NestedSet\NestedSetBehaviorObjectBuilderModifier
+     * @return \Propel\Generator\Behavior\NestedSet\NestedSetBehaviorObjectBuilderModifier
      */
     public function getObjectBuilderModifier()
     {
@@ -93,7 +93,7 @@ class NestedSetBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\NestedSet\NestedSetBehaviorQueryBuilderModifier
+     * @return \Propel\Generator\Behavior\NestedSet\NestedSetBehaviorQueryBuilderModifier
      */
     public function getQueryBuilderModifier()
     {

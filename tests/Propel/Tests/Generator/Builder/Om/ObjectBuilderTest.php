@@ -65,8 +65,6 @@ class ObjectBuilderTest extends TestCase
     }
 
     /**
-     * @dataProvider getDefaultValueStringProvider
-     *
      * @return void
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('getDefaultValueStringProvider')]
@@ -2398,8 +2396,6 @@ EOF;
     }
 
     /**
-     * @dataProvider columnStorageTypeProvider
-     *
      * @param string $columnXml
      * @param string $expectedType
      *

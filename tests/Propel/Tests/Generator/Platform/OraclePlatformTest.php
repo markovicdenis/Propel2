@@ -56,8 +56,6 @@ class OraclePlatformTest extends PlatformTestProvider
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesDDL')]
@@ -123,8 +121,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestGetAddTablesSkipSQLDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTablesSkipSQLDDL')]
@@ -139,8 +135,6 @@ ALTER SESSION SET NLS_TIMESTAMP_FORMAT='YYYY-MM-DD HH24:MI:SS';
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLSimplePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLSimplePK')]
@@ -164,8 +158,6 @@ CREATE SEQUENCE foo_SEQ
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLCompositePK
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLCompositePK')]
@@ -186,8 +178,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_pk PRIMARY KEY (foo,bar);
     }
 
     /**
-     * @dataProvider providerForTestGetAddTableDDLUniqueIndex
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetAddTableDDLUniqueIndex')]
@@ -257,8 +247,6 @@ DROP SEQUENCE foo_sequence;
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -298,8 +286,6 @@ DROP SEQUENCE foo_sequence;
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -312,8 +298,6 @@ ALTER TABLE foo DROP CONSTRAINT foo_pk;
     }
 
     /**
-     * @dataProvider providerForTestPrimaryKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestPrimaryKeyDDL')]
@@ -326,8 +310,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_pk PRIMARY KEY (bar);
     }
 
     /**
-     * @dataProvider providerForTestGetIndicesDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndicesDDL')]
@@ -342,8 +324,6 @@ CREATE INDEX foo_index ON foo (bar1);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -356,8 +336,6 @@ CREATE INDEX babar ON foo (bar1,bar2);
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -370,8 +348,6 @@ DROP INDEX babar;
     }
 
     /**
-     * @dataProvider providerForTestGetIndexDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetIndexDDL')]
@@ -382,8 +358,6 @@ DROP INDEX babar;
     }
 
     /**
-     * @dataProvider providerForTestGetUniqueDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetUniqueDDL')]
@@ -394,8 +368,6 @@ DROP INDEX babar;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeysDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeysDDL')]
@@ -414,8 +386,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_baz_fk
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -430,8 +400,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_bar_fk
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -442,8 +410,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_bar_fk
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -456,8 +422,6 @@ ALTER TABLE foo DROP CONSTRAINT foo_bar_fk;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -468,8 +432,6 @@ ALTER TABLE foo DROP CONSTRAINT foo_bar_fk;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeyDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeyDDL')]
@@ -482,8 +444,6 @@ ALTER TABLE foo DROP CONSTRAINT foo_bar_fk;
     }
 
     /**
-     * @dataProvider providerForTestGetForeignKeySkipSqlDDL
-     *
      * @return void
      */
     #[DataProvider('providerForTestGetForeignKeySkipSqlDDL')]
@@ -675,8 +635,6 @@ EOF;
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidColumns')]
@@ -695,8 +653,6 @@ ALTER TABLE foo ADD CONSTRAINT foo_pk PRIMARY KEY (uuid);
     }
 
     /**
-     * @dataProvider providerForTestCreateSchemaWithUuidBinaryColumns
-     *
      * @return void
      */
     #[DataProvider('providerForTestCreateSchemaWithUuidBinaryColumns')]

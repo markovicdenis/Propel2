@@ -13,6 +13,7 @@ use Propel\Generator\Config\QuickGeneratorConfig;
 use Propel\Generator\Model\Database;
 use Propel\Generator\Platform\DefaultPlatform;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Abstract base class for database schema parser tests.
@@ -20,9 +21,8 @@ use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
  * @author Moritz Ringler
  *
  * @abstract
- *
- * @group database
  */
+#[Group('database')]
 abstract class AbstractSchemaParserTest extends BookstoreTestBase
 {
     /**

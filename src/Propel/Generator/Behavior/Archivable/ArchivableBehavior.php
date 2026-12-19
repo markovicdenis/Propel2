@@ -429,7 +429,7 @@ class ArchivableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Archivable\ArchivableBehaviorObjectBuilderModifier
+     * @return \Propel\Generator\Behavior\Archivable\ArchivableBehaviorObjectBuilderModifier
      */
     public function getObjectBuilderModifier()
     {
@@ -441,7 +441,7 @@ class ArchivableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Archivable\ArchivableBehaviorQueryBuilderModifier
+     * @return \Propel\Generator\Behavior\Archivable\ArchivableBehaviorQueryBuilderModifier
      */
     public function getQueryBuilderModifier()
     {

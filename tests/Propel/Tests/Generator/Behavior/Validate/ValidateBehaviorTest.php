@@ -19,14 +19,14 @@ use Propel\Tests\Bookstore\Behavior\ValidateReader;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
 use ReflectionMethod;
 use ReflectionObject;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for ValidateBehavior class
  *
  * @author Cristiano Cinotti
- *
- * @group database
  */
+#[Group('database')]
 class ValidateBehaviorTest extends BookstoreTestBase
 {
     /**

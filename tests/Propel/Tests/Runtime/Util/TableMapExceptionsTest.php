@@ -14,14 +14,14 @@ use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests the exceptions thrown by the TableMap classes.
  *
  * @see BookstoreDataPopulator
- *
- * @group database
  */
+#[Group('database')]
 class TableMapExceptionsTest extends BookstoreTestBase
 {
     /**

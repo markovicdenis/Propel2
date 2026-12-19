@@ -48,10 +48,7 @@ class SchemaReader
      */
     private $schema;
 
-    /**
-     * @var XMLParser|resource
-     */
-    private $parser;
+    private ?XMLParser $parser = null;
 
     /**
      * @var \Propel\Generator\Model\Database
@@ -195,17 +192,17 @@ class SchemaReader
         $this->schemasTagsStack[$schemaKey] = [];
         $this->currentXmlFile = $xmlFile;
 
-        $this->parser = xml_parser_create();
-        xml_parser_set_option($this->parser, XML_OPTION_CASE_FOLDING, 0);
-        // xml_set_object($this->parser, $this); // can be commented out
-        xml_set_element_handler($this->parser, [$this, 'startElement'], [$this, 'endElement']);
+        $parser = xml_parser_create();
+        $this->parser = $parser;
+        xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
+        xml_set_element_handler($parser, [$this, 'startElement'], [$this, 'endElement']);
         try {
-            if (!xml_parse($this->parser, $xmlString)) {
+            if (!xml_parse($parser, $xmlString)) {
                 throw new SchemaException(
                     sprintf(
                         'XML error: %s at line %d',
-                        xml_error_string(xml_get_error_code($this->parser)),
-                        xml_get_current_line_number($this->parser),
+                        xml_error_string(xml_get_error_code($parser)),
+                        xml_get_current_line_number($parser),
                     ),
                 );
             }
@@ -219,7 +216,6 @@ class SchemaReader
     }
 
     /**
-     * @param resource $parser
      * @param string $tagName
      * @param array $attributes
      *
@@ -227,7 +223,7 @@ class SchemaReader
      *
      * @return void
      */
-    public function startElement($parser, string $tagName, array $attributes): void
+    public function startElement(XMLParser $parser, string $tagName, array $attributes): void
     {
         $parentTag = $this->peekCurrentSchemaTag();
         if ($parentTag === false) {
@@ -471,18 +467,15 @@ class SchemaReader
     private function getLocationDescription(): string
     {
         $location = ($this->currentXmlFile !== null) ? sprintf('file %s,', $this->currentXmlFile) : '';
+        if ($this->parser === null) {
+            return $location;
+        }
 
-        /**
-         * @phpstan-ignore-next-line PHPStan is expecting XMLParser only, while resource is valid too.
-         */
         $currentLineNumber = xml_get_current_line_number($this->parser);
         if ($currentLineNumber) {
             $location .= sprintf('line %d', $currentLineNumber);
         }
 
-        /**
-         * @phpstan-ignore-next-line PHPStan is expecting XMLParser only, while resource is valid too.
-         */
         $currentColumnNumber = xml_get_current_column_number($this->parser);
         if ($currentColumnNumber) {
             $location .= sprintf(', column %d', $currentColumnNumber);
@@ -492,12 +485,11 @@ class SchemaReader
     }
 
     /**
-     * @param resource $parser
      * @param string $tagName
      *
      * @return void
      */
-    public function endElement($parser, string $tagName): void
+    public function endElement(XMLParser $parser, string $tagName): void
     {
         if ($tagName === 'index') {
             $this->currTable->addIndex($this->currIndex);

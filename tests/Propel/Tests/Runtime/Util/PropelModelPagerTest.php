@@ -15,14 +15,14 @@ use Propel\Runtime\Util\PropelModelPager;
 use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test the utility class PropelModelPager
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class PropelModelPagerTest extends BookstoreEmptyTestBase
 {
     private $authorId;

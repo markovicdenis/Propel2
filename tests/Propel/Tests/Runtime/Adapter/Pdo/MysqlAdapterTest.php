@@ -18,6 +18,7 @@ use Propel\Runtime\ServiceContainer\StandardServiceContainer;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\TestCaseFixtures;
+use PHPUnit\Framework\Attributes\Group;
 
 use function is_array;
 
@@ -86,8 +87,6 @@ class MysqlAdapterTest extends TestCaseFixtures
     }
 
     /**
-     * @dataProvider getConParams
-     *
      * @param array $conparams
      *
      * @return void
@@ -102,8 +101,6 @@ class MysqlAdapterTest extends TestCaseFixtures
     }
 
     /**
-     * @dataProvider getConParams
-     *
      * @return void
      */
     #[DataProvider('getConParams')]
@@ -118,8 +115,6 @@ class MysqlAdapterTest extends TestCaseFixtures
     }
 
     /**
-     * @dataProvider getConParams
-     *
      * @return void
      */
     #[DataProvider('getConParams')]
@@ -152,9 +147,8 @@ class MysqlAdapterTest extends TestCaseFixtures
      * Test `applyLock`
      *
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testSimpleLock(): void
     {
         $c = new BookQuery();
@@ -172,9 +166,8 @@ class MysqlAdapterTest extends TestCaseFixtures
      * Test `applyLock`
      *
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testComplexLock(): void
     {
         $c = new BookQuery();
@@ -190,9 +183,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testSubQueryWithSharedLock()
     {
         $subquery = BookQuery::create()
@@ -214,9 +206,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testOrderByAggregateAliasUsesUnderlyingExpression()
     {
         $query = BookQuery::create()
@@ -233,9 +224,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testOrderByGroupedAliasStillWrapsNonAggregateExpression()
     {
         $query = BookQuery::create()
@@ -251,9 +241,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testWithAggregationReusesDefaultConfigWithAlias()
     {
         $query = new class () extends BookQuery {
@@ -281,9 +270,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testWithAggregationAddsAliasedExtraAggregationAsColumn()
     {
         $query = new class () extends BookQuery {
@@ -312,9 +300,8 @@ class MysqlAdapterTest extends TestCaseFixtures
 
     /**
      * @return void
-     *
-     * @group mysql
      */
+    #[Group('mysql')]
     public function testOrderByAliasedExtraAggregationUsesUnderlyingExpression()
     {
         $query = new class () extends BookQuery {

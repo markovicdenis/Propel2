@@ -19,14 +19,14 @@ use Propel\Tests\Bookstore\Map\AuthorTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ModelCriteria select() method.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class ModelCriteriaSelectTest extends BookstoreTestBase
 {
     /**

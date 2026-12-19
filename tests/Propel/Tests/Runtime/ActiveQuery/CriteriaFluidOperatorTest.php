@@ -10,14 +10,14 @@ namespace Propel\Tests\Runtime\ActiveQuery;
 
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for Criteria fluid operators.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class CriteriaFluidOperatorTest extends BookstoreTestBase
 {
     /**

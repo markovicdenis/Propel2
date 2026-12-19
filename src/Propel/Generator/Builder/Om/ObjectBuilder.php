@@ -29,6 +29,8 @@ use Propel\Runtime\Exception\PropelException;
 use function count;
 use function in_array;
 use function sprintf;
+use function str_contains;
+use function str_starts_with;
 
 /**
  * Generates a base Object class for user object model (OM).
@@ -2033,6 +2035,22 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
     }
 
     /**
+     * Gives a parameter of a generated signature a null default, making its type nullable as PHP 8.4 and later require.
+     *
+     * @param string $parameter A parameter such as "ChildAuthor $author" or "$id".
+     *
+     * @return string
+     */
+    protected function optionalParameter(string $parameter): string
+    {
+        if (str_contains($parameter, ' = ')) {
+            return $parameter;
+        }
+
+        return (str_starts_with($parameter, '$') ? '' : '?') . $parameter . ' = null';
+    }
+
+    /**
      * Adds the mutator function declaration.
      *
      * @param string $script
@@ -2054,11 +2072,12 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
                 $typeHint = $this->declareClass($typeHint);
             }
 
-            $typeHint .= ' ';
-
             if (!$column->isNotNull()) {
+                $typeHint = '?' . $typeHint;
                 $null = ' = null';
             }
+
+            $typeHint .= ' ';
         }
 
         $script .= "
@@ -6144,9 +6163,7 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
         $signature = $shortSignature = $normalizedShortSignature = $phpDoc = [];
         $this->extractCrossInformation($crossFKs, [$firstFK], $signature, $shortSignature, $normalizedShortSignature, $phpDoc);
 
-        $signature = array_map(function ($item) {
-            return $item . ' = null';
-        }, $signature);
+        $signature = array_map($this->optionalParameter(...), $signature);
         $signature = implode(', ', $signature);
         $phpDoc = implode(', ', $phpDoc);
 
@@ -6318,9 +6335,7 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
             $signature = $shortSignature = $normalizedShortSignature = $phpDoc = [];
             $this->extractCrossInformation($crossFKs, [$firstFK], $signature, $shortSignature, $normalizedShortSignature, $phpDoc);
 
-            $signature = array_map(function ($item) {
-                return $item . ' = null';
-            }, $signature);
+            $signature = array_map($this->optionalParameter(...), $signature);
             $signature = implode(', ', $signature);
             $phpDoc = implode(', ', $phpDoc);
             $shortSignature = implode(', ', $shortSignature);
@@ -6564,9 +6579,7 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
             $signature = $shortSignature = $normalizedShortSignature = $phpDoc = [];
             $this->extractCrossInformation($crossFKs, [$firstFK], $signature, $shortSignature, $normalizedShortSignature, $phpDoc);
 
-            $signature = array_map(function ($item) {
-                return $item . ' = null';
-            }, $signature);
+            $signature = array_map($this->optionalParameter(...), $signature);
             $signature = implode(', ', $signature);
             $phpDoc = implode(', ', $phpDoc);
             $shortSignature = implode(', ', $shortSignature);

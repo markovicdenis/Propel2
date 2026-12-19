@@ -17,14 +17,14 @@ use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for OnDemandFormatter.
  *
  * @author Francois Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class OnDemandFormatterTest extends BookstoreEmptyTestBase
 {
     /**
@@ -99,6 +99,9 @@ class OnDemandFormatterTest extends BookstoreEmptyTestBase
             $this->fail('OnDemandFormatter::format() trows an exception when called with no valid criteria');
         } catch (PropelException $e) {
             $this->assertTrue(true, 'OnDemandFormatter::format() trows an exception when called with no valid criteria');
+        } finally {
+            // An open cursor keeps SQLite's shared lock, and Xdebug's develop mode keeps the arguments of the last exception alive.
+            $stmt->close();
         }
     }
 

@@ -21,25 +21,25 @@ use Propel\Tests\Bookstore\Map\BookstoreTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Bookstore\Map\PublisherTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 
 /**
  * Tests the TableMap classes.
  *
  * @see BookstoreDataPopulator
  * @author Hans Lellelid <hans@xmpl.org>
- *
- * @group database
  */
+#[Group('database')]
 class TableMapTest extends BookstoreTestBase
 {
     /**
-     * @doesNotPerformAssertions
-     * @group pgsql
-     *
      * @link http://propel.phpdb.org/trac/ticket/425
      *
      * @return void
      */
+    #[DoesNotPerformAssertions]
+    #[Group('pgsql')]
     public function testMultipleFunctionInCriteriaOnPostgres()
     {
         try {
@@ -76,10 +76,9 @@ class TableMapTest extends BookstoreTestBase
     }
 
     /**
-     * @doesNotPerformAssertions
-     *
      * @return void
      */
+    #[DoesNotPerformAssertions]
     public function testDoCountDuplicateColumnName()
     {
         $con = Propel::getServiceContainer()->getReadConnection(BookTableMap::DATABASE_NAME);

@@ -15,12 +15,12 @@ use Propel\Tests\TestCase;
 use Recherche;
 use Category;
 use RechercheNature;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * This test proves the bug described in https://github.com/propelorm/Propel2/issues/941.
- *
- * @group database
  */
+#[Group('database')]
 class Issue941Test extends TestCase
 {
     /**

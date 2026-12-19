@@ -18,14 +18,14 @@ use Propel\Tests\Bookstore\Behavior\AggregatePost;
 use Propel\Tests\Bookstore\Behavior\AggregatePostQuery;
 use Propel\Tests\Bookstore\Behavior\Map\AggregatePostTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for AggregateColumnBehavior class
  *
  * @author François Zaninotto
- *
- * @group database
  */
+#[Group('database')]
 class AggregateColumnBehaviorTest extends BookstoreTestBase
 {
     /**

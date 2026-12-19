@@ -42,6 +42,7 @@ use VersionableBehaviorTestOneToOneKeyQuery;
 use VersionableBehaviorTestOneToOneKeyVersionQuery;
 use VersionableBehaviorTestOneToOneQuery;
 use VersionableBehaviorTestOneToOneVersionQuery;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for VersionableBehavior class
@@ -235,10 +236,9 @@ EOF;
     }
 
     /**
-     * @group testGetVersionExists
-     *
      * @return void
      */
+    #[Group('testGetVersionExists')]
     public function testGetVersionExists()
     {
         $this->assertTrue(method_exists('VersionableBehaviorTest1', 'getVersion'));

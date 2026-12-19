@@ -10,15 +10,15 @@ namespace Propel\Tests\Generator\Behavior\Sortable;
 
 use Propel\Tests\Bookstore\Behavior\Map\SortableTable11TableMap;
 use Propel\Tests\Bookstore\Behavior\Map\SortableTable12TableMap;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class
  *
  * @author Massimiliano Arione
  * @author William Durand <william.durand1@gmail.com>
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorTest extends TestCase
 {
     /**

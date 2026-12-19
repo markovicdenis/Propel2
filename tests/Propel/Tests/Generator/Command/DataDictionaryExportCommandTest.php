@@ -15,10 +15,9 @@ use Propel\Tests\TestCaseFixturesDatabase;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\StreamOutput;
+use PHPUnit\Framework\Attributes\Group;
 
-/**
- * @group database
- */
+#[Group('database')]
 class DataDictionaryExportCommandTest extends TestCaseFixturesDatabase
 {
     /**

@@ -81,9 +81,9 @@ class RollbackExecutor
             $this->migrationManager->getMigrationClassName($currentVersion),
         ));
 
-        $migration = $this->migrationManager->getMigrationObject($currentVersion);
+        $migration = $this->migrationManager->getMigration($currentVersion);
 
-        $canBeRollback = $this->isFake() || $migration->preDown($this->migrationManager) !== false;
+        $canBeRollback = $this->isFake() || $migration->preDown($this->migrationManager);
         if (!$canBeRollback && !$this->isForce()) {
             $this->output->writeln('<error>preDown() returned false. Aborting migration.</error>');
 

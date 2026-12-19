@@ -37,8 +37,6 @@ class JsonParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayJsonConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayJsonConversionDataProvider')]
@@ -49,8 +47,6 @@ class JsonParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayJsonConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayJsonConversionDataProvider')]
@@ -61,8 +57,6 @@ class JsonParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayJsonConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayJsonConversionDataProvider')]
@@ -73,8 +67,6 @@ class JsonParserTest extends TestCase
     }
 
     /**
-     * @dataProvider arrayJsonConversionDataProvider
-     *
      * @return void
      */
     #[DataProvider('arrayJsonConversionDataProvider')]
@@ -99,8 +91,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToJSONDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToJSONDataProvider')]
@@ -111,8 +101,6 @@ EOF;
     }
 
     /**
-     * @dataProvider listToJSONDataProvider
-     *
      * @return void
      */
     #[DataProvider('listToJSONDataProvider')]

@@ -50,8 +50,6 @@ END;
     /**
      * Verifies that the correct SQL is generated for queries that use `limit()`.
      *
-     * @dataProvider dataLimit
-     *
      * @return void
      */
     #[DataProvider('dataLimit')]
@@ -127,8 +125,6 @@ END;
     /**
      * Verifies that the correct SQL is generated for queries that use `offset()`.
      *
-     * @dataProvider dataOffset
-     *
      * @return void
      */
     #[DataProvider('dataOffset')]
@@ -203,8 +199,6 @@ END;
 
     /**
      * Verifies that the correct SQL is generated for queries that use both `offset()` and `limit()`.
-     *
-     * @dataProvider dataOffsetAndLimit
      *
      * @return void
      */

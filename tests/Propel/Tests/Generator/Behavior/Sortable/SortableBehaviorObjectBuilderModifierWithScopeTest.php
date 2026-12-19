@@ -16,14 +16,14 @@ use Propel\Tests\Bookstore\Behavior\SortableMultiCommaScopes;
 use Propel\Tests\Bookstore\Behavior\SortableMultiScopes;
 use Propel\Tests\Bookstore\Behavior\SortableTable12 as Table12;
 use Propel\Tests\Bookstore\Behavior\SortableTable12Query;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Tests for SortableBehavior class
  *
  * @author Massimiliano Arione
- *
- * @group database
  */
+#[Group('database')]
 class SortableBehaviorObjectBuilderModifierWithScopeTest extends TestCase
 {
     /**

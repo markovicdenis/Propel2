@@ -55,8 +55,6 @@ class SqlPredicateNormalizerTest extends TestCase
     }
 
     /**
-     * @dataProvider equalPredicateProvider
-     *
      * @param string|null $schemaPredicate
      * @param string|null $databasePredicate
      *
@@ -86,8 +84,6 @@ class SqlPredicateNormalizerTest extends TestCase
     }
 
     /**
-     * @dataProvider differentPredicateProvider
-     *
      * @param string|null $predicate
      * @param string|null $otherPredicate
      *

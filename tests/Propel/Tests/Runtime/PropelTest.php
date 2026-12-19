@@ -9,6 +9,9 @@
 namespace Propel\Tests\Runtime;
 
 use Propel\Runtime\Propel;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LogLevel;
+use Stringable;
 use Propel\Runtime\ServiceContainer\ServiceContainerInterface;
 use Propel\Runtime\ServiceContainer\StandardServiceContainer;
 use Propel\Tests\Helpers\BaseTestCase;
@@ -45,6 +48,32 @@ class PropelTest extends BaseTestCase
         $sc1->foo = 'bar';
         $sc2 = Propel::getServiceContainer();
         $this->assertSame($sc1, $sc2);
+    }
+
+    /**
+     * Each level reaches the logger method of the same name: alert is not folded into emergency, nor info into notice.
+     *
+     * @return void
+     */
+    public function testLogSendsEachLevelToItsLoggerMethod()
+    {
+        $logger = new class extends AbstractLogger {
+            public array $levels = [];
+
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                $this->levels[] = $level;
+            }
+        };
+        $sc = new StandardServiceContainer();
+        $sc->setLogger('defaultLogger', $logger);
+        Propel::setServiceContainer($sc);
+
+        foreach ([Propel::LOG_EMERG, Propel::LOG_ALERT, Propel::LOG_CRIT, Propel::LOG_ERR, Propel::LOG_WARNING, Propel::LOG_NOTICE, Propel::LOG_INFO, Propel::LOG_DEBUG] as $level) {
+            Propel::log('message', $level);
+        }
+
+        $this->assertSame([LogLevel::EMERGENCY, LogLevel::ALERT, LogLevel::CRITICAL, LogLevel::ERROR, LogLevel::WARNING, LogLevel::NOTICE, LogLevel::INFO, LogLevel::DEBUG], $logger->levels);
     }
 
     /**

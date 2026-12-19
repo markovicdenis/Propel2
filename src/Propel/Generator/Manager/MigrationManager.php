@@ -500,6 +500,18 @@ class MigrationManager extends AbstractManager
     }
 
     /**
+     * Loads the migration class of $timestamp behind typed methods, which the migrate commands call.
+     *
+     * @param int $timestamp
+     *
+     * @return \Propel\Generator\Manager\Migration
+     */
+    public function getMigration(int $timestamp): Migration
+    {
+        return new Migration($this->getMigrationObject($timestamp));
+    }
+
+    /**
      * @param array<string> $migrationsUp
      * @param array<string> $migrationsDown
      * @param int $timestamp

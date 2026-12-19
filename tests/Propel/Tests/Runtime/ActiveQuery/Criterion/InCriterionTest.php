@@ -143,8 +143,6 @@ class InCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForNotEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForNotEmptyValues')]
@@ -172,8 +170,6 @@ class InCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForEmptyValues')]
@@ -191,8 +187,6 @@ class InCriterionTest extends BaseTestCase
     }
 
     /**
-     * @dataProvider providerForEmptyValues
-     *
      * @return void
      */
     #[DataProvider('providerForEmptyValues')]

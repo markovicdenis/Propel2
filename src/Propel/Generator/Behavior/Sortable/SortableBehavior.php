@@ -86,7 +86,7 @@ class SortableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Sortable\SortableBehaviorObjectBuilderModifier
+     * @return \Propel\Generator\Behavior\Sortable\SortableBehaviorObjectBuilderModifier
      */
     public function getObjectBuilderModifier()
     {
@@ -98,7 +98,7 @@ class SortableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Sortable\SortableBehaviorQueryBuilderModifier
+     * @return \Propel\Generator\Behavior\Sortable\SortableBehaviorQueryBuilderModifier
      */
     public function getQueryBuilderModifier()
     {
@@ -110,7 +110,7 @@ class SortableBehavior extends Behavior
     }
 
     /**
-     * @return $this|\Propel\Generator\Behavior\Sortable\SortableBehaviorTableMapBuilderModifier
+     * @return \Propel\Generator\Behavior\Sortable\SortableBehaviorTableMapBuilderModifier
      */
     public function getTableMapBuilderModifier()
     {
