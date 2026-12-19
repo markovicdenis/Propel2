@@ -89,9 +89,9 @@ interface StatementInterface
      *
      * @param int $columnIndex 0-indexed number of the column you wish to retrieve from the row.
      *
-     * @return string|null Returns a single column from the next row of a result set or FALSE if there are no more rows.
+     * @return string|false|null Returns a single column from the next row of a result set, null for a NULL value, or FALSE if there are no more rows.
      */
-    public function fetchColumn(int $columnIndex = 0): ?string;
+    public function fetchColumn(int $columnIndex = 0): string|false|null;
 
     /**
      * Returns an array containing all of the result set rows.

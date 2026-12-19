@@ -13,9 +13,12 @@ use PDO;
 use PDOStatement;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
 use Traversable;
+use ValueError;
 
+use function array_key_exists;
 use function func_get_args;
 use function func_num_args;
+use function is_array;
 use function sprintf;
 
 /**
@@ -273,15 +276,24 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
     /**
      * Returns a single column from the next row of a result set.
      *
-     * @param int $columnIndex 0-indexed number of the column you wish to retrieve from the row. If no
-     * value is supplied, PDOStatement->fetchColumn()
-     * fetches the first column.
+     * The row is read with fetch(), not with PDOStatement::fetchColumn(): that one answers false both for "no more rows" and for a boolean false value, so the two could not be told apart. Here false always means "no more rows"; a boolean false value is '' and a boolean true '1', as a string cast gives them.
      *
-     * @return string|null A single column in the next row of a result set.
+     * @param int $columnIndex 0-indexed number of the column you wish to retrieve from the row.
+     *
+     * @throws \ValueError when the row has no column at $columnIndex, as PDOStatement::fetchColumn() does.
+     *
+     * @return string|false|null The column's value as a string, null for a NULL value, or FALSE if there are no more rows.
      */
-    public function fetchColumn(int $columnIndex = 0): ?string
+    public function fetchColumn(int $columnIndex = 0): string|false|null
     {
-        $output = $this->statement->fetchColumn($columnIndex);
+        $row = $this->statement->fetch(PDO::FETCH_NUM);
+        if (!is_array($row)) {
+            return false;
+        }
+        if (!array_key_exists($columnIndex, $row)) {
+            throw new ValueError('Invalid column index');
+        }
+        $output = $row[$columnIndex];
 
         return $output === null ? null : (string)$output;
     }
