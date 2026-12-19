@@ -42,17 +42,20 @@ class SimpleArrayFormatter extends AbstractFormatter
 
         $collection = $this->getCollection();
 
-        if ($this->isWithOneToMany() && $this->hasLimit) {
-            throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-        }
-
-        foreach ($dataFetcher as $row) {
-            $rowArray = $this->getStructuredArrayFromRow($row);
-            if ($rowArray !== false) {
-                $collection[] = $rowArray;
+        try {
+            if ($this->isWithOneToMany() && $this->hasLimit) {
+                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
             }
+
+            foreach ($dataFetcher as $row) {
+                $rowArray = $this->getStructuredArrayFromRow($row);
+                if ($rowArray !== false) {
+                    $collection[] = $rowArray;
+                }
+            }
+        } finally {
+            $dataFetcher->close();
         }
-        $dataFetcher->close();
 
         return $collection;
     }
@@ -77,23 +80,26 @@ class SimpleArrayFormatter extends AbstractFormatter
         $this->checkInit();
         $result = null;
 
-        if ($this->isWithOneToMany() && $this->hasLimit) {
-            throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-        }
-
         if ($dataFetcher) {
             $this->setDataFetcher($dataFetcher);
         } else {
             $dataFetcher = $this->getDataFetcher();
         }
 
-        foreach ($dataFetcher as $row) {
-            $rowArray = $this->getStructuredArrayFromRow($row);
-            if ($rowArray !== false) {
-                $result = $rowArray;
+        try {
+            if ($this->isWithOneToMany() && $this->hasLimit) {
+                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
             }
+
+            foreach ($dataFetcher as $row) {
+                $rowArray = $this->getStructuredArrayFromRow($row);
+                if ($rowArray !== false) {
+                    $result = $rowArray;
+                }
+            }
+        } finally {
+            $dataFetcher->close();
         }
-        $dataFetcher->close();
 
         return $result;
     }

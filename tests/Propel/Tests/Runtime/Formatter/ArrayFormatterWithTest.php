@@ -25,6 +25,7 @@ use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
 use PHPUnit\Framework\Attributes\Group;
+use RuntimeException;
 
 /**
  * Test class for ArrayFormatter when Criteria uses with().
@@ -531,5 +532,31 @@ class ArrayFormatterWithTest extends BookstoreEmptyTestBase
             ->findPk($pk, $con);
         $reviews = $book['Reviews'];
         $this->assertEquals(2, count($reviews), 'Related objects are correctly hydrated');
+    }
+
+    /**
+     * @return void
+     */
+    public function testFormatterReusedAfterAnExceptionStartsEmpty(): void
+    {
+        BookstoreDataPopulator::populate();
+        $criteria = BookQuery::create()->joinWith('Book.Review')->filterByISBN('043935806X');
+        $dataFetcher = $criteria->doSelect($this->con);
+        $formatter = new ArrayFormatterFailingOnRow();
+        $formatter->init($criteria);
+        $formatter->failOnRow = 2;
+        try {
+            $formatter->format($dataFetcher);
+            $this->fail('The formatter fails on the second row.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Row 2', $e->getMessage());
+        }
+        $this->assertNull($dataFetcher->getDataObject(), 'The cursor is closed');
+
+        $formatter->failOnRow = null;
+        $books = $formatter->format($criteria->doSelect($this->con));
+
+        $this->assertCount(1, $books);
+        $this->assertCount(2, $books[0]['Reviews']);
     }
 }

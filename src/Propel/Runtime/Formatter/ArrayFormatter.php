@@ -39,25 +39,29 @@ class ArrayFormatter extends AbstractFormatterWithHydration
 
         $collection = $this->getCollection();
 
-        if ($this->isWithOneToMany() && $this->hasLimit) {
-            throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-        }
-
-        $items = [];
-        foreach ($dataFetcher as $row) {
-            $object = &$this->getStructuredArrayFromRow($row);
-            if ($object) {
-                $items[] = &$object;
-            }
-        }
-
-        foreach ($items as $item) {
-            $collection[] = $item;
-        }
-
         $this->currentObjects = [];
         $this->alreadyHydratedObjects = [];
-        $dataFetcher->close();
+        try {
+            if ($this->isWithOneToMany() && $this->hasLimit) {
+                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
+            }
+
+            $items = [];
+            foreach ($dataFetcher as $row) {
+                $object = &$this->getStructuredArrayFromRow($row);
+                if ($object) {
+                    $items[] = &$object;
+                }
+            }
+
+            foreach ($items as $item) {
+                $collection[] = $item;
+            }
+        } finally {
+            $this->currentObjects = [];
+            $this->alreadyHydratedObjects = [];
+            $dataFetcher->close();
+        }
 
         return $collection;
     }
@@ -82,25 +86,30 @@ class ArrayFormatter extends AbstractFormatterWithHydration
         $this->checkInit();
         $result = null;
 
-        if ($this->isWithOneToMany() && $this->hasLimit) {
-            throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-        }
-
         if ($dataFetcher) {
             $this->setDataFetcher($dataFetcher);
         } else {
             $dataFetcher = $this->getDataFetcher();
         }
 
-        foreach ($dataFetcher as $row) {
-            $object = &$this->getStructuredArrayFromRow($row);
-            if ($object) {
-                $result = &$object;
-            }
-        }
         $this->currentObjects = [];
         $this->alreadyHydratedObjects = [];
-        $dataFetcher->close();
+        try {
+            if ($this->isWithOneToMany() && $this->hasLimit) {
+                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
+            }
+
+            foreach ($dataFetcher as $row) {
+                $object = &$this->getStructuredArrayFromRow($row);
+                if ($object) {
+                    $result = &$object;
+                }
+            }
+        } finally {
+            $this->currentObjects = [];
+            $this->alreadyHydratedObjects = [];
+            $dataFetcher->close();
+        }
 
         return $result;
     }

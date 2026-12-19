@@ -11,6 +11,7 @@ namespace Propel\Tests\Runtime\Formatter;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Propel\Runtime\Exception\LogicException;
+use Propel\Runtime\Formatter\ObjectFormatter;
 use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Author;
 use Propel\Tests\Bookstore\AuthorQuery;
@@ -28,9 +29,13 @@ use Propel\Tests\Bookstore\Publisher;
 use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use RuntimeException;
 
 use function count;
+use function reset;
+use function sort;
 
 /**
  * Test class for ObjectFormatter when Criteria uses with().
@@ -763,5 +768,155 @@ class ObjectFormatterWithTest extends BookstoreEmptyTestBase
 
         $books = $query->find($this->con)->get(0);
         $this->assertEquals(0, count($books->getBookOpinions()));
+    }
+
+    /**
+     * @return array<string, array{bool, bool}>
+     */
+    public static function queryReuse(): array
+    {
+        return [
+            'cloned query, pooling on' => [true, true],
+            'cloned query, pooling off' => [true, false],
+            'reused query, pooling on' => [false, true],
+            'reused query, pooling off' => [false, false],
+        ];
+    }
+
+    /**
+     * @param bool $keepQuery
+     * @param bool $pooling
+     *
+     * @return void
+     */
+    #[DataProvider('queryReuse')]
+    public function testFindTwiceReturnsTheSameBookAndReviews(bool $keepQuery, bool $pooling): void
+    {
+        BookstoreDataPopulator::populate();
+        $wasPooling = Propel::isInstancePoolingEnabled();
+        $pooling ? Propel::enableInstancePooling() : Propel::disableInstancePooling();
+        try {
+            $query = BookQuery::create()->joinWith('Book.Review')->filterByISBN('043935806X')->keepQuery($keepQuery);
+            $first = self::reviewIdsByBookId($query->find($this->con));
+            $second = self::reviewIdsByBookId($query->find($this->con));
+        } finally {
+            $wasPooling ? Propel::enableInstancePooling() : Propel::disableInstancePooling();
+        }
+
+        $this->assertCount(1, $first);
+        $this->assertCount(2, reset($first));
+        $this->assertSame($first, $second);
+    }
+
+    /**
+     * @return void
+     */
+    public function testFormatterReusedAfterAnExceptionStartsEmpty(): void
+    {
+        BookstoreDataPopulator::populate();
+        $wasPooling = Propel::isInstancePoolingEnabled();
+        Propel::disableInstancePooling();
+        try {
+            $criteria = BookQuery::create()->joinWith('Book.Review')->filterByISBN('043935806X');
+            $dataFetcher = new CountingDataFetcher($criteria->doSelect($this->con)->getDataObject());
+            $formatter = new ObjectFormatterFailingOnRow();
+            $formatter->init($criteria);
+            $formatter->failOnRow = 2;
+            try {
+                $formatter->format($dataFetcher);
+                $this->fail('The formatter fails on the second row.');
+            } catch (RuntimeException $e) {
+                $this->assertSame('Row 2', $e->getMessage());
+            }
+            $this->assertSame([], $formatter->identityMap());
+            $this->assertSame(1, $dataFetcher->closeCount);
+
+            $formatter->failOnRow = null;
+            $books = self::reviewIdsByBookId($formatter->format($criteria->doSelect($this->con)));
+        } finally {
+            $wasPooling ? Propel::enableInstancePooling() : Propel::disableInstancePooling();
+        }
+
+        $this->assertCount(1, $books);
+        $this->assertCount(2, reset($books));
+        $this->assertSame([], $formatter->identityMap());
+    }
+
+    /**
+     * @return void
+     */
+    public function testOneToManyRowsSeeTheIdentityMapDuringTheLoop(): void
+    {
+        BookstoreDataPopulator::populate();
+        $criteria = BookQuery::create()->joinWith('Book.Review')->filterByISBN('043935806X');
+        $dataFetcher = $criteria->doSelect($this->con);
+        $formatter = new ObjectFormatterFailingOnRow();
+        $formatter->init($criteria);
+
+        $books = self::reviewIdsByBookId($formatter->format($dataFetcher));
+
+        $this->assertSame([false, true], $formatter->rootSeen);
+        $this->assertCount(1, $books);
+        $this->assertCount(2, reset($books));
+    }
+
+    /**
+     * @return void
+     */
+    public function testFormatOneClosesTheCursorOnce(): void
+    {
+        BookstoreDataPopulator::populate();
+        $formatter = new ObjectFormatter();
+        foreach (['043935806X' => Book::class, 'no such ISBN' => null] as $isbn => $expected) {
+            $criteria = BookQuery::create()->filterByISBN($isbn);
+            $dataFetcher = new CountingDataFetcher($criteria->doSelect($this->con)->getDataObject());
+            $formatter->init($criteria);
+
+            $book = $formatter->formatOne($dataFetcher);
+
+            $this->assertSame($expected, $book === null ? null : $book::class, $isbn);
+            $this->assertSame(1, $dataFetcher->closeCount, $isbn);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testOneToManyWithLimitThrowsAndClosesTheCursor(): void
+    {
+        BookstoreDataPopulator::populate();
+        $formatter = new ObjectFormatter();
+        foreach (['format', 'formatOne'] as $method) {
+            $criteria = BookQuery::create()->joinWith('Book.Review')->limit(5);
+            $dataFetcher = new CountingDataFetcher($criteria->doSelect($this->con)->getDataObject());
+            $formatter->init($criteria);
+            try {
+                $formatter->$method($dataFetcher);
+                $this->fail($method . '() refuses limit() with a one-to-many with().');
+            } catch (LogicException $e) {
+                $this->assertStringStartsWith('Cannot use limit() in conjunction with with() on a one-to-many relationship.', $e->getMessage());
+            }
+            $this->assertSame(1, $dataFetcher->closeCount, $method);
+        }
+    }
+
+    /**
+     * @param iterable<\Propel\Tests\Bookstore\Book> $books
+     *
+     * @return array<int, list<int>>
+     */
+    private static function reviewIdsByBookId(iterable $books): array
+    {
+        $ids = [];
+        foreach ($books as $book) {
+            $reviewIds = [];
+            foreach ($book->getReviews() as $review) {
+                $reviewIds[] = $review->getId();
+            }
+            sort($reviewIds);
+            $ids[$book->getId()] = $reviewIds;
+        }
+
+        return $ids;
     }
 }

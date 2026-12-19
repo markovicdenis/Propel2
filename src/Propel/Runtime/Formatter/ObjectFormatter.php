@@ -21,6 +21,8 @@ use Propel\Runtime\Exception\LogicException;
 class ObjectFormatter extends AbstractFormatter
 {
     /**
+     * Root objects of the result being formatted, keyed by serialized primary key, so the rows of a one-to-many with() attach to one object. It lives for one format() call only.
+     *
      * @var array
      */
     protected $objects = [];
@@ -41,29 +43,34 @@ class ObjectFormatter extends AbstractFormatter
             $dataFetcher = $this->getDataFetcher();
         }
 
-        $collection = $this->getCollection();
+        $this->objects = [];
+        try {
+            $collection = $this->getCollection();
 
-        if ($this->isWithOneToMany()) {
-            if ($this->hasLimit) {
-                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-            }
-            foreach ($dataFetcher as $row) {
-                $object = $this->getAllObjectsFromRow($row);
-                $pk = $object->getPrimaryKey();
-                $serializedPk = serialize($pk);
+            if ($this->isWithOneToMany()) {
+                if ($this->hasLimit) {
+                    throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
+                }
+                foreach ($dataFetcher as $row) {
+                    $object = $this->getAllObjectsFromRow($row);
+                    $pk = $object->getPrimaryKey();
+                    $serializedPk = serialize($pk);
 
-                if (!isset($this->objects[$serializedPk])) {
-                    $this->objects[$serializedPk] = $object;
-                    $collection[] = $object;
+                    if (!isset($this->objects[$serializedPk])) {
+                        $this->objects[$serializedPk] = $object;
+                        $collection[] = $object;
+                    }
+                }
+            } else {
+                // only many-to-one relationships
+                foreach ($dataFetcher as $row) {
+                    $collection[] = $this->getAllObjectsFromRow($row);
                 }
             }
-        } else {
-            // only many-to-one relationships
-            foreach ($dataFetcher as $row) {
-                $collection[] = $this->getAllObjectsFromRow($row);
-            }
+        } finally {
+            $this->objects = [];
+            $dataFetcher->close();
         }
-        $dataFetcher->close();
 
         return $collection;
     }
@@ -88,18 +95,24 @@ class ObjectFormatter extends AbstractFormatter
         $this->checkInit();
         $result = null;
 
-        if ($this->isWithOneToMany() && $this->hasLimit) {
-            throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
-        }
-
         if ($dataFetcher) {
             $this->setDataFetcher($dataFetcher);
         } else {
             $dataFetcher = $this->getDataFetcher();
         }
 
-        foreach ($dataFetcher as $row) {
-            $result = $this->getAllObjectsFromRow($row);
+        $this->objects = [];
+        try {
+            if ($this->isWithOneToMany() && $this->hasLimit) {
+                throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
+            }
+
+            foreach ($dataFetcher as $row) {
+                $result = $this->getAllObjectsFromRow($row);
+            }
+        } finally {
+            $this->objects = [];
+            $dataFetcher->close();
         }
 
         return $result;
