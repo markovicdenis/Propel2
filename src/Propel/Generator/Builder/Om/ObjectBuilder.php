@@ -1215,14 +1215,16 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
     /**
      * Get the [$clo] column value.
      * " . $column->getDescription() . "
-     * @param bool \$asArray Returns the JSON data as array instead of object
-     ";
+     * @param bool \$asArray Returns the JSON data as array instead of object";
         if ($column->isLazyLoad()) {
             $script .= "
      * @param ?ConnectionInterface \$con An optional ConnectionInterface connection to use for fetching this lazy-loaded column.";
         }
         $script .= "
-      * @return object|array|null
+     *
+     * @throws \\JsonException When the stored value is not valid JSON.
+     *
+     * @return array|object|string|int|float|bool|null An integer past PHP_INT_MAX reads as a string. SQL NULL reads as null.
      */";
     }
 
@@ -1260,7 +1262,11 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
         $clo = $column->getLowercasedName();
         $script .= "
         \$this->assertColumnLoaded('" . $column->getPhpName() . "');
-        return json_decode(\$this->$clo, \$asArray);";
+        if (\$this->$clo === null) {
+            return null;
+        }
+
+        return json_decode(\$this->$clo, \$asArray, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);";
     }
 
     /**
@@ -2001,7 +2007,8 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
     /**
      * Set the value of [$clo] column.
      * " . $column->getDescription() . "
-     * @param string|array|object{$orNull} \$v new value
+     * @param string|array|object{$orNull} \$v A PHP value to encode, or a JSON document as a string, stored as written without the whitespace between tokens.
+     * @throws \\JsonException When the value cannot be encoded or the string is not valid JSON. The column keeps its value.
      * @return \$this The current object (for fluent API support)
      */";
     }
@@ -2363,17 +2370,25 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
 
         $this->addJsonMutatorOpen($script, $col);
 
-        $script .= "
-        if (is_string(\$v)) {
-            // JSON as string needs to be decoded/encoded to get a reliable comparison (spaces, ...)
-            \$v = json_decode(\$v);
+        // Nowdoc: the regular expression keeps its backslashes as written.
+        $script .= strtr(<<<'PHP'
+
+        if (is_string($v)) {
+            // A JSON string is checked, then stored as written without the whitespace between tokens, so numbers keep their digits and equal documents compare equal.
+            json_decode($v, null, 512, JSON_THROW_ON_ERROR);
+            $encodedValue = preg_replace('/("(?:[^"\\\\]++|\\\\.)*+")|[ \t\n\r]++/', '$1', $v);
+            if ($encodedValue === null) {
+                throw new \JsonException(preg_last_error_msg());
+            }
+        } else {
+            $encodedValue = json_encode($v, JSON_THROW_ON_ERROR);
         }
-        \$encodedValue = json_encode(\$v);
-        if (\$encodedValue !== \$this->$clo) {
-            \$this->$clo = \$encodedValue;
-            \$this->modifiedColumns[" . $this->getColumnConstant($col) . "] = true;
+        if ($encodedValue !== $this->{column}) {
+            $this->{column} = $encodedValue;
+            $this->modifiedColumns[{constant}] = true;
         }
-";
+
+PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
         $this->addMutatorClose($script, $col);
     }
 

@@ -1094,7 +1094,7 @@ class ObjectBuilderTest extends TestCase
         $script = '';
         $builder->addJsonAccessorToScript($script, $payload);
 
-        $this->assertStringContainsString('* @return object|array|null', $script);
+        $this->assertStringContainsString('* @return array|object|string|int|float|bool|null', $script);
     }
 
     /**

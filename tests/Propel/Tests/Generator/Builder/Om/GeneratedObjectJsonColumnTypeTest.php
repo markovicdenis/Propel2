@@ -10,10 +10,15 @@ namespace Propel\Tests\Generator\Builder\Om;
 
 use ComplexColumnTypeJsonEntity;
 use ComplexColumnTypeJsonEntityQuery;
+use JsonException;
 use Map\ComplexColumnTypeJsonEntityTableMap;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Generator\Util\QuickBuilder;
 use Propel\Tests\TestCase;
 use PublicComplexColumnTypeJsonEntity;
+use stdClass;
+
+use function str_repeat;
 
 /**
  * Tests the generated objects for enum column types accessor & mutator
@@ -142,5 +147,130 @@ EOF;
         $e1->copyInto($e2);
         $this->assertEquals('value', $e2->getBar()['key']);
         $this->assertEquals('value', $e2->getBar(false)->key);
+    }
+
+    /**
+     * @return void
+     */
+    public function testNullValues(): void
+    {
+        $e = new PublicComplexColumnTypeJsonEntity();
+
+        $e->setBar(null);
+        $this->assertSame('null', $e->bar, 'PHP null is stored as JSON null, as before');
+        $this->assertNull($e->getBar());
+
+        $e->setBar('null');
+        $this->assertSame('null', $e->bar);
+
+        $e->bar = null;
+        $this->assertNull($e->getBar(), 'SQL NULL reads as null without decoding');
+        $this->assertNull($e->getBar(false));
+    }
+
+    /**
+     * @return array<string, array{mixed, string, mixed}>
+     */
+    public static function phpValues(): array
+    {
+        return [
+            'array' => [['a' => 1, 'b' => [true, null]], '{"a":1,"b":[true,null]}', ['a' => 1, 'b' => [true, null]]],
+            'list' => [[1, 2], '[1,2]', [1, 2]],
+            'true' => [true, 'true', true],
+            'false' => [false, 'false', false],
+            'integer' => [42, '42', 42],
+            'float' => [1.5, '1.5', 1.5],
+            'string scalar as JSON' => ['"text"', '"text"', 'text'],
+            'number as JSON' => ['12.50', '12.50', 12.5],
+        ];
+    }
+
+    /**
+     * @param mixed $value
+     * @param string $stored
+     * @param mixed $read
+     *
+     * @return void
+     */
+    #[DataProvider('phpValues')]
+    public function testValuesRoundTrip(mixed $value, string $stored, mixed $read): void
+    {
+        $e = new PublicComplexColumnTypeJsonEntity();
+
+        $e->setBar($value);
+
+        $this->assertSame($stored, $e->bar);
+        $this->assertSame($read, $e->getBar());
+    }
+
+    /**
+     * @return void
+     */
+    public function testRawJsonKeepsItsNumbersAndItsStrings(): void
+    {
+        $e = new PublicComplexColumnTypeJsonEntity();
+
+        $e->setBar('{"id": 9223372036854775809, "rate": 0.12345678901234567890}');
+        $this->assertSame('{"id":9223372036854775809,"rate":0.12345678901234567890}', $e->bar);
+        $this->assertSame('9223372036854775809', $e->getBar()['id'], 'an integer past PHP_INT_MAX reads as a string');
+
+        $e->setBar("{ \"a\" : \"x  y\" ,\n \"b\": \"q\\\"  r\", \"c\": [\"\\\\ \", \"\\u00e9 \\/\"]\t}");
+        $this->assertSame('{"a":"x  y","b":"q\\"  r","c":["\\\\ ","\\u00e9 \\/"]}', $e->bar);
+        $this->assertSame(['a' => 'x  y', 'b' => 'q"  r', 'c' => ['\\ ', 'é /']], $e->getBar());
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function invalidValues(): array
+    {
+        $recursive = new stdClass();
+        $recursive->self = $recursive;
+
+        return [
+            'malformed JSON' => ['{bad'],
+            'text that is not JSON' => ['hello'],
+            'empty string' => [''],
+            'invalid UTF-8 in raw JSON' => ["\"\xB1\x31\""],
+            'invalid UTF-8 in a PHP string' => [['a' => "\xB1\x31"]],
+            'infinity' => [[INF]],
+            'recursive object' => [$recursive],
+            'nesting past 512 levels' => [str_repeat('[', 600) . str_repeat(']', 600)],
+        ];
+    }
+
+    /**
+     * @param mixed $value
+     *
+     * @return void
+     */
+    #[DataProvider('invalidValues')]
+    public function testInvalidValuesThrowAndChangeNothing(mixed $value): void
+    {
+        $e = new PublicComplexColumnTypeJsonEntity();
+        $e->setBar(['kept' => true]);
+        $e->resetModified();
+
+        try {
+            $e->setBar($value);
+            $this->fail('setBar() accepts no value it cannot store as JSON.');
+        } catch (JsonException) {
+        }
+
+        $this->assertSame('{"kept":true}', $e->bar);
+        $this->assertFalse($e->isModified());
+    }
+
+    /**
+     * @return void
+     */
+    public function testMalformedStoredJsonThrowsOnRead(): void
+    {
+        $e = new PublicComplexColumnTypeJsonEntity();
+        $e->bar = '{bad';
+
+        $this->expectException(JsonException::class);
+
+        $e->getBar();
     }
 }
