@@ -13,6 +13,7 @@ use Propel\Runtime\ActiveQuery\PropelQuery;
 use Propel\Runtime\Collection\Exception\ReadOnlyModelException;
 use Propel\Runtime\Collection\Exception\UnsupportedRelationException;
 use Propel\Runtime\Connection\ConnectionInterface;
+use Propel\Runtime\Exception\LogicException;
 use Propel\Runtime\Exception\RuntimeException;
 use Propel\Runtime\Formatter\AbstractFormatter;
 use Propel\Runtime\Map\RelationMap;
@@ -20,20 +21,29 @@ use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Propel;
 use NoDiscard;
 
+use function array_is_list;
 use function array_key_exists;
+use function array_key_first;
+use function array_key_last;
 use function array_pop;
 use function array_splice;
 use function array_unshift;
+use function array_values;
+use function get_debug_type;
 use function is_callable;
+use function is_int;
 use function is_object;
 use function count;
+use function sprintf;
 
 /**
  * Class for iterating over a list of Propel objects.
  *
- * Two O(1) membership indexes are maintained:
- *  - $instanceIndex  maps spl_object_id() → position  (instance identity)
- *  - $index          maps hashCode()       → position  (record identity)
+ * Two membership indexes are maintained:
+ * - $instanceIndex maps spl_object_id() to the key of the first entry holding that instance (instance identity).
+ * - $index maps hashCode() to the key of the first entry with that record identity (record identity).
+ *
+ * Appends, swap removals and replacements keep them in O(1) while the keys run 0..n-1 and no identity occurs twice. Once a key breaks that order (`$collection[5] = $book` on a shorter collection) or an identity is added twice, removals and replacements rebuild the indexes in O(n), and stable removals also renumber the keys.
  *
  * @author Francois Zaninotto
  */
@@ -58,6 +68,16 @@ class ObjectCollection extends Collection
      */
     protected bool $recordIndexDirty = false;
 
+    /**
+     * True while the keys run 0..n-1 and the next append gets key n. False can be stale in the safe direction: it only sends removals down the rebuilding path.
+     */
+    private bool $isList = true;
+
+    /**
+     * True when two entries may hold the same instance or the same record identity. Removals and replacements then rebuild the indexes, so each identity keeps pointing at its first surviving entry.
+     */
+    private bool $mayHaveDuplicates = false;
+
     public function __construct(
         array $data = [],
         string $model = '',
@@ -74,6 +94,7 @@ class ObjectCollection extends Collection
     public function exchangeArray(array $input): void
     {
         $this->data = array_values($input);
+        $this->isList = true;
         $this->rebuildIndex();
     }
 
@@ -85,6 +106,11 @@ class ObjectCollection extends Collection
     public function setData(array $data): void
     {
         parent::setData($data);
+        $this->isList = array_is_list($this->data);
+        if ($this->isList) {
+            // Repack, so an array whose last entries were unset does not hand the next append a key past the end.
+            $this->data = array_values($this->data);
+        }
         $this->rebuildIndex();
     }
 
@@ -617,6 +643,7 @@ class ObjectCollection extends Collection
         }
 
         $this->data = $data;
+        $this->isList = true;
         $this->rebuildIndex();
 
         return count($positions);
@@ -633,13 +660,13 @@ class ObjectCollection extends Collection
     {
         if (!is_object($value)) {
             parent::append($value);
+            $this->appendedKey();
 
             return;
         }
 
         $this->data[] = $value;
-        $pos = count($this->data) - 1;
-        $this->indexObjectAt($pos, $value);
+        $this->indexNewObject($this->appendedKey(), $value, true);
     }
 
     /**
@@ -648,12 +675,6 @@ class ObjectCollection extends Collection
      */
     public function offsetSet($offset, $value): void
     {
-        if (!is_object($value)) {
-            parent::offsetSet($offset, $value);
-
-            return;
-        }
-
         if ($offset === null) {
             $this->append($value);
 
@@ -662,12 +683,25 @@ class ObjectCollection extends Collection
 
         $this->assertIntegerOffset($offset);
 
-        if (isset($this->data[$offset]) && is_object($this->data[$offset])) {
-            $this->removeObjectIndexes($this->data[$offset]);
+        $replaced = array_key_exists($offset, $this->data);
+        $previous = $replaced ? $this->data[$offset] : null;
+        $this->data[$offset] = $value;
+        if (!$replaced && $this->isList && $offset !== count($this->data) - 1) {
+            $this->isList = false;
         }
 
-        $this->data[$offset] = $value;
-        $this->indexObjectAt($offset, $value);
+        if ($this->mayHaveDuplicates) {
+            $this->rebuildIndex();
+
+            return;
+        }
+        if (is_object($previous)) {
+            $this->removeObjectIndexes($previous);
+        }
+        if (is_object($value)) {
+            // A new key lands after every other key, so an identity already indexed keeps its earlier entry.
+            $this->indexNewObject($offset, $value, !$replaced);
+        }
     }
 
     /**
@@ -686,7 +720,9 @@ class ObjectCollection extends Collection
         }
 
         $value = array_pop($this->data);
-        if (is_object($value)) {
+        if ($this->mayHaveDuplicates) {
+            $this->rebuildIndex();
+        } elseif (is_object($value)) {
             $this->removeObjectIndexes($value);
         }
 
@@ -695,17 +731,20 @@ class ObjectCollection extends Collection
 
     public function shift(): mixed
     {
-        if ($this->data === []) {
+        $first = array_key_first($this->data);
+        if ($first === null) {
             return null;
         }
 
-        return $this->removeAt(0);
+        return $this->removeAt($this->integerKey($first));
     }
 
     public function prepend($value): int
     {
+        // array_unshift() renumbers the keys 0..n-1.
         $count = array_unshift($this->data, $value);
-        $this->reindexTailFrom(0);
+        $this->isList = true;
+        $this->rebuildIndex();
 
         return $count;
     }
@@ -729,6 +768,15 @@ class ObjectCollection extends Collection
         }
 
         $value = $this->data[$offset];
+        if (!$this->isList || $this->mayHaveDuplicates) {
+            unset($this->data[$offset]);
+            $this->data = array_values($this->data);
+            $this->isList = true;
+            $this->rebuildIndex();
+
+            return $value;
+        }
+
         if (is_object($value)) {
             $this->removeObjectIndexes($value);
         }
@@ -755,25 +803,23 @@ class ObjectCollection extends Collection
             return null;
         }
 
-        $lastPosition = count($this->data) - 1;
+        $lastPosition = $this->integerKey(array_key_last($this->data));
         $value = $this->data[$offset];
-        if (is_object($value)) {
-            $this->removeObjectIndexes($value);
+        $lastValue = array_pop($this->data);
+        if ($offset !== $lastPosition) {
+            $this->data[$offset] = $lastValue;
         }
 
-        if ($offset === $lastPosition) {
-            array_pop($this->data);
+        if ($this->mayHaveDuplicates) {
+            $this->rebuildIndex();
 
             return $value;
         }
 
-        $lastValue = array_pop($this->data);
-        if (is_object($lastValue)) {
-            $this->removeObjectIndexes($lastValue);
+        if (is_object($value)) {
+            $this->removeObjectIndexes($value);
         }
-
-        $this->data[$offset] = $lastValue;
-        if (is_object($lastValue)) {
+        if ($offset !== $lastPosition && is_object($lastValue)) {
             $this->indexObjectAt($offset, $lastValue);
         }
 
@@ -844,15 +890,80 @@ class ObjectCollection extends Collection
     {
         $this->index = [];
         $this->instanceIndex = [];
+        $this->mayHaveDuplicates = false;
         foreach ($this->data as $pos => $value) {
             if (!is_object($value)) {
                 continue;
             }
 
-            $this->indexObjectAt($pos, $value);
+            $this->indexNewObject($pos, $value, true);
         }
 
         $this->recordIndexDirty = false;
+    }
+
+    /**
+     * Indexes an object just stored at $position. When an index already holds its instance or record identity, the collection now has duplicates: an entry at the end leaves the earlier entry indexed, any other entry rebuilds both indexes.
+     *
+     * @param int $position
+     * @param object $value
+     * @param bool $atEnd True when no key follows $position.
+     *
+     * @return void
+     */
+    private function indexNewObject(int $position, object $value, bool $atEnd): void
+    {
+        $id = spl_object_id($value);
+        $hash = $this->getHashCode($value);
+        if (!isset($this->instanceIndex[$id]) && !array_key_exists($hash, $this->index)) {
+            $this->instanceIndex[$id] = $position;
+            $this->index[$hash] = $position;
+
+            return;
+        }
+
+        if (!$atEnd) {
+            $this->rebuildIndex();
+
+            return;
+        }
+
+        $this->mayHaveDuplicates = true;
+        $this->instanceIndex[$id] ??= $position;
+        if (!array_key_exists($hash, $this->index)) {
+            $this->index[$hash] = $position;
+        }
+    }
+
+    /**
+     * Returns the key an append just used and notes when it broke the 0..n-1 order.
+     *
+     * @return int
+     */
+    private function appendedKey(): int
+    {
+        $key = $this->integerKey(array_key_last($this->data));
+        if ($this->isList && $key !== count($this->data) - 1) {
+            $this->isList = false;
+        }
+
+        return $key;
+    }
+
+    /**
+     * @param string|int|null $key
+     *
+     * @throws \Propel\Runtime\Exception\LogicException
+     *
+     * @return int
+     */
+    private function integerKey(string|int|null $key): int
+    {
+        if (!is_int($key)) {
+            throw new LogicException(sprintf('ObjectCollection keys are integers, found %s.', get_debug_type($key)));
+        }
+
+        return $key;
     }
 
     /**

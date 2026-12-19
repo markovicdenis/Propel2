@@ -143,6 +143,29 @@ The strict indexed APIs never scan or repair:
 
 Use those methods when you want predictable index-only behavior.
 
+## Costs
+
+| Operation | Cost |
+| --- | --- |
+| `append()`, `$collection[] = $object`, `push()` | O(1) |
+| `containsInstance()`, `indexOfInstance()` | O(1) |
+| `containsSameRecordIndexed()`, `indexOfSameRecordIndexed()` | O(1) |
+| `containsSameRecord()`, `indexOfSameRecord()`, `contains()`, `search()` on a hit | O(1) |
+| The same lookups on a miss | O(n): they scan every entry, because a record whose identity changed may sit under a stale key |
+| `removeObjectFast()`, `pop()` | O(1) |
+| `removeObject()`, `shift()`, `unset($collection[$i])` | O(n), they renumber the following keys |
+| `prepend()`, `removeObjects()`, `setData()`, `exchangeArray()` | O(n), they rebuild the indexes |
+
+Code that checks many records that are mostly absent, such as a loop that adds each new child only if `contains()` is false, pays the scan for every miss. Use the indexed methods there when identities cannot change while the loop runs.
+
+### Sparse Keys
+
+`$collection[5] = $book` on a collection with fewer than five entries stores the book under key 5. The next append gets key 6, and the lookups return those keys. A stable removal (`removeObject()`, `shift()`, `unset()`) then renumbers the remaining entries 0..n-1 in their current order and rebuilds the indexes.
+
+### Duplicates
+
+A collection may hold the same instance twice, or two instances of the same record. The lookups then return the first entry in iteration order, and `search()` prefers the exact instance over another instance of the same record. While duplicates are present, every removal and replacement rebuilds the indexes in O(n), so each identity keeps pointing at its first surviving entry.
+
 ## Common Usage Examples
 
 ### Check Exact Instance Membership
