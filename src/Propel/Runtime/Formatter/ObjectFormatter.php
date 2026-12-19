@@ -141,13 +141,12 @@ class ObjectFormatter extends AbstractFormatter
         // main object
         [$obj, $col] = $this->getTableMap()->populateObject($row, 0, $this->getDataFetcher()->getIndexType());
 
-        $pk = $obj->getPrimaryKey();
-        $serializedPk = serialize($pk);
-
-        if (isset($this->objects[$serializedPk])) {
-            //if instance pooling is disabled, we need to make sure we're working on the correct (already fetched) object
-            //so one-to-many relations are correctly loaded.
-            $obj = $this->objects[$serializedPk];
+        // Only a one-to-many with() fills the map, so a plain query skips the key: with pooling off, a later row of the same record must attach to the object already fetched.
+        if ($this->objects !== []) {
+            $serializedPk = serialize($obj->getPrimaryKey());
+            if (isset($this->objects[$serializedPk])) {
+                $obj = $this->objects[$serializedPk];
+            }
         }
 
         //TODO: is this var even useable? populateObject() also seems dead.
