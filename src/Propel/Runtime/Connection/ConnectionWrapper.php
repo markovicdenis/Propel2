@@ -47,6 +47,8 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
 
     /**
      * Attribute to use to set whether to cache prepared statements.
+     *
+     * The base wrapper keeps the setting for subclasses but no longer shares statements: prepare() gives every caller a driver statement of its own, because a shared one shares its bindings and its cursor.
      */
     public const PROPEL_ATTR_CACHE_PREPARES = -1;
 
@@ -115,7 +117,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     protected $lastExecutedQuery;
 
     /**
-     * Cache of prepared statements (StatementWrapper) keyed by SQL.
+     * Cache of prepared statements (StatementWrapper) keyed by SQL, for subclasses: the base prepare() neither reads nor fills it.
      *
      * @var array [sql => StatementWrapper]
      */
@@ -672,9 +674,9 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     /**
      * Prepares a statement for execution and returns a statement object.
      *
-     * Overrides PDO::prepare() in order to:
-     *  - Add logging and query counting if logging is true.
-     *  - Add query caching support if the PropelPDO::PROPEL_ATTR_CACHE_PREPARES was set to true.
+     * Overrides PDO::prepare() in order to add logging and query counting if logging is true.
+     *
+     * Every call prepares a driver statement of its own, with PROPEL_ATTR_CACHE_PREPARES set or not: two callers that prepare the same SQL must not overwrite each other's bindings or reset each other's cursor.
      *
      * @param string $statement This must be a valid SQL statement for the target database server.
      * @param array $driverOptions One $array or more key => value pairs to set attribute values
@@ -684,15 +686,8 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     public function prepare(string $statement, array $driverOptions = [])
     {
-        if ($this->isCachePreparedStatements && isset($this->cachedPreparedStatements[$statement])) {
-            $statementWrapper = $this->cachedPreparedStatements[$statement];
-        } else {
-            $statementWrapper = $this->createStatementWrapper($statement);
-            $statementWrapper->prepare($driverOptions);
-            if ($this->isCachePreparedStatements) {
-                $this->cachedPreparedStatements[$statement] = $statementWrapper;
-            }
-        }
+        $statementWrapper = $this->createStatementWrapper($statement);
+        $statementWrapper->prepare($driverOptions);
 
         if ($this->isInDebugMode()) {
             $this->log($statement);
