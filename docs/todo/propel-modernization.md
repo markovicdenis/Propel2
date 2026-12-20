@@ -4,7 +4,7 @@ Updated 2026-12-20. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Keep SQLite 
 
 ## Implementation status
 
-The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `af16d675e` and Rivalix core `feature/welcome-bonus` at `2833669b1`. The Rivalix working lock pins Propel `dev-modernization` at `af16d675e`. No dependency update, consumer-wide regeneration or deployment is included.
+The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `339d4236f` and Rivalix core `feature/welcome-bonus` at `19bbbaa40`. The Rivalix working lock pins Propel `dev-modernization` at `af16d675e`. No dependency update, consumer-wide regeneration or deployment is included.
 
 | Task | State | Remaining work |
 | --- | --- | --- |
@@ -22,7 +22,20 @@ The [implementation guide](propel-implementation-guide.md) uses the task numbers
 | 12–13 Cursor pagination, bulk writes | Open | Independent improvements |
 | 14 CI and platform cleanup | Open | PHP 8.5 and target driver jobs can proceed independently |
 
-### Verification record
+### Callback profiling and lightweight reads
+
+- [x] Add opt-in execution counts and timings with bounded fingerprints, nested scopes and isolation between fibers and Swoole coroutines. [Usage and callback fixture results](../Performance.md#profile-a-callback)
+- [ ] Sample representative Rivalix callbacks with real balance and wagering work. Check player lock wait time separately. Review the IsomatSoft duplicate checks, locked callback lookups and repeated game reads before changing the ORM.
+- [x] Add [single-row and typed scalar reads](../Projection.md#fetch-one-value-or-row) with strict conversion, existing query hooks and guaranteed cursor cleanup.
+- [ ] Adopt the new reads selectively in Rivalix after measuring the full callback path. Preserve transaction connections and locks. Defer conflict-aware writes until duplicate and rollback semantics are proven under concurrency.
+
+### Profiling and typed read verification against `339d4236f`
+
+- Both isolated builds had the same failing test names. Agnostic grew from 2,867 to 2,888 tests with 14 errors and 39 failures. SQLite stayed at 1,315 tests with 16 errors and 98 failures. Five profiling tests and 16 typed fetch tests passed with 96 assertions. PHPStan and Psalm passed without baseline changes.
+- PostgreSQL 18.6 checks against temporary tables in casino_test used Rivalix UserQuery, CasinoPromotionQuery and CustomConnectionWrapper. Seven executions verified integers, strings, false, a high-precision decimal, ordered fields, SQL NULL and absent rows. No consumer query was migrated. MySQL driver coverage remains open.
+- Rivalix ran 16 callback tests with 521 assertions and eight PHPUnit notices on both the clean and modified Propel sources. The wider selection passed 139 tests with 501 assertions and three warnings on the modified sources. Profiling was exercised separately on temporary copies of five callback scenarios. No production sampling or dependency changes were made.
+
+### Previous performance batch verification
 
 - Compared isolated fixtures against `af16d675e`. Agnostic grew from 2,861 to 2,866 tests with 14 errors and 39 failures. SQLite stayed at 1,315 tests with 16 errors and 98 failures. Failing test names matched in both suites. Generated fixture lint, PHPStan and Psalm passed. Only obsolete ObjectFormatter baseline entries were removed.
 - Rivalix ran 139 selected tests against each of the installed and working runtimes with the updated core. Both passed with 501 assertions and three warnings. A separate selection including QueryModifierTest still has two pre-existing quoting failures. A temporary User model with the generated helper passed static analysis and both formatter tests.

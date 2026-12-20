@@ -80,3 +80,40 @@ The benchmark alternates three strategies, warms each once, then reports medians
 Rivalix core's normal read and write managers and Swoole connections now set `Pdo\Pgsql::ATTR_DISABLE_PREPARES` to true with `PDO::ATTR_EMULATE_PREPARES` false. Every caller still receives an independent statement. SQL and bound parameters travel together. The local reuse case is a control for loops with explicit ownership. No shared handle cache was introduced. MySQL configuration and Propel's generic driver defaults are unchanged.
 
 To roll back the PostgreSQL option, restore the previous connection attributes in both Rivalix managers and recycle existing connections. Keep independent statement ownership. To roll back generated optimizations, restore the previous generated files. The patched runtime supports their existing public methods. No schema change is required.
+
+## Profile a callback
+
+Use a fresh `Propel\Runtime\Connection\QueryProfile` for each sampled request. The application chooses when to sample. No debug mode, connection replacement, runtime configuration or generated model changes are needed.
+
+```php
+use Propel\Runtime\Connection\QueryProfile;
+
+$profile = new QueryProfile(maxStatements: 100);
+$response = $profile->run(static fn () => $handler->handle($request));
+
+$elapsedMs = $profile->totalNanoseconds / 1_000_000;
+$repeated = array_filter($profile->statements, static fn (array $group): bool => $group['count'] > 1);
+$slowest = $profile->statements;
+uasort($slowest, static fn (array $a, array $b): int => $b['maxNanoseconds'] <=> $a['maxNanoseconds']);
+```
+
+- `queryCount`, `transactionCount` and `savepointCount` are disjoint execution counts. A physical begin and commit count as two transaction commands. Logical nested scopes add nothing. A savepoint and release count as two savepoint commands. Classification uses the leading SQL verb. Comments and uncommon forms can produce OTHER.
+- Timing includes attempted wrapped `execute()`, `query()`, `exec()` and driver transaction commands, including failures and any debug logging inside these calls. It excludes separate prepare, binding, fetching, hydration and direct use of the underlying driver. The caller can read the profile in a finally block after failures.
+- Each entry is keyed by the SHA-256 digest of the exact SQL template and contains an operation, count, totalNanoseconds and maxNanoseconds. Different bindings share one entry. Different literals, whitespace or placeholder counts can produce separate entries. The collector stores no SQL text, parameter values or stack traces. Treat digests of literal SQL as sensitive. The first 100 distinct entries are retained by default. Later unknown executions still contribute to totals and increment `untrackedCount`.
+- A scope covers wrapped connections in the current PHP fiber, Swoole coroutine or main execution context. Other contexts must opt in explicitly. A nested profile temporarily replaces its parent. Reusing the same instance adds to its totals. Session state stays off pooled connections.
+- A local SQLite loop with one prepared `SELECT :a`, execution, scalar fetch and cursor close measured about 0.47 µs on the clean commit, 0.49 µs with profiling disabled and 1.60 µs enabled. Each value is the median of three runs of seven timed rounds of 50,000 iterations after warmup. Larger SQL templates cost more to hash. Sample selectively.
+
+### Rivalix callback fixtures
+
+On 2026-12-20, temporary copies of Rivalix core `19bbbaa40` tests wrapped just the handler calls in `QueryProfile::run()`. The brand root loaded the local Propel sources in place of its installed package for those processes. The following counts were stable across three runs against local PostgreSQL `casino_test`. The tests simulate balance processing and some events. Child contexts, HTTP dispatch and fixture setup are outside these measurements.
+
+| Handler scenario | SELECT | INSERT | UPDATE | Transaction commands | Savepoint commands | Median wrapped time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Softswiss debit | 4 | 2 | 1 | 2 | 2 | 6.83 ms |
+| IsomatSoft debit | 7 | 2 | 1 | 2 | 2 | 7.64 ms |
+| IsomatSoft debit and credit batch | 10 | 4 | 2 | 2 | 4 | 11.03 ms |
+| IsomatSoft mismatched duplicate | 2 | 0 | 0 | 0 | 0 | 0.65 ms |
+
+To repeat, wrap the handler call in `PlayCallbackDebitTest::testDebitSuccess` and the corresponding calls in `TransactionCallbackFixtureTest::testCancelExistingDebitCreatesRollbackAndStatusReportsCanceled`, `testMultipleTransactionsPersistDebitAndCreditRowsFromProviderIds` and `testDuplicateMismatchIsRejectedAndFinishRoundMarksExistingTransactionsComplete`. Use a separate profile per call. Run PHPUnit from the brand root with `INTERNAL_DB_NAME=casino_test` and Xdebug off.
+
+A separate local trace of table names and column counts found IsomatSoft checking callbacks and transactions before the transaction begins. Shared processing then prefetches callbacks with a lock and performs a more specific locked lookup on a miss. The recovery and creation predicates differ. Check idempotency, round and action matching, concurrent duplicates and rollback behavior before consolidating reads. The batch also selected 66 game and configuration columns twice. Check the game repository cache hit rate and which fields are consumed before narrowing that query. The timings do not establish hydration as a bottleneck.

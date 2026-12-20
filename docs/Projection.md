@@ -8,6 +8,33 @@ Unlike `select()`, which returns scalar values or arrays, `project()` returns
 explicitly partial model objects. A partial object knows exactly which columns
 were loaded and refuses to treat missing data as a stored `NULL`.
 
+## Fetch one value or row
+
+Use a typed fetch when the caller only needs a value or a few fields. The methods run one query with a limit of one, use the normal pre-select hook and query executor, and close the fetcher in a finally block. They bypass model hydration, formatters, collections and the instance pool. Existing generated queries inherit them without regeneration.
+
+```php
+$user = UserQuery::create()->filterById($id);
+$nick = $user->fetchString('Nick', $connection);
+$blocked = $user->fetchBool('Blocked', $connection);
+
+// When both fields are needed, read them together in one call.
+$row = $user->fetchRow(['Nick', 'Blocked'], $connection);
+$cap = CasinoPromotionQuery::create()->filterById($promotionId)->fetchDecimal('WinCap', $connection);
+```
+
+| Method | Return type | Accepted non-null driver values |
+| --- | --- | --- |
+| `fetchInt` | `?int` | Native integers and canonical integer strings in PHP's range |
+| `fetchDecimal` | `?string` | Integers or plain signed decimal strings, keeping every fractional digit |
+| `fetchBool` | `?bool` | Booleans, integer or string 0 and 1, and lowercase t, f, true and false |
+| `fetchString` | `?string` | Strings, including the empty string |
+| `fetchFloat` | `?float` | Finite numeric values and numeric strings for approximate quantities |
+| `fetchRow` | `?array` | Scalar driver values and null, keyed by the requested PHP column names in order |
+
+A scalar fetch returns null for either SQL NULL or a missing row. Use `fetchRow(['Nick'])` to distinguish `['Nick' => null]` from a missing row, which returns null. Row values retain their driver types. The scalar methods throw `Propel\Runtime\Exception\UnexpectedValueException` on incompatible values. For exact amounts, use a decimal database column and `fetchDecimal()`. A float from the driver is rejected because the original decimal digits cannot be recovered.
+
+Pass a nonempty list of distinct root model PHP names to `fetchRow()`. The scalar methods take one PHP name. Raw expressions, wildcard columns and extra selections such as `select()`, `project()`, `withColumn()` and eager loading are unsupported. Custom executors must return numeric rows in the selected order. Filtering, ordering, aliases and offsets apply to the cloned query. The original query stays reusable even with `keepQuery(false)`. Pass the current transaction connection explicitly for reads that must see its writes. Without one the query uses the configured read connection.
+
 ## Model requirements and hydration
 
 The table map must define `HYDRATE_COLUMN_NAMES` in normal hydration order. Regenerate models that lack this metadata before using `project()`. Existing projection-capable models continue to work.

@@ -273,7 +273,13 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
             return true;
         }
 
-        if (!$this->connection->beginTransaction()) {
+        $timer = QueryProfile::start();
+        try {
+            $started = $this->connection->beginTransaction();
+        } finally {
+            $timer?->finish('BEGIN');
+        }
+        if (!$started) {
             return false;
         }
         $this->isUncommitable = false;
@@ -311,12 +317,15 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
             throw new RollbackException('Cannot commit because a nested transaction was rolled back or an earlier commit failed');
         }
 
+        $timer = QueryProfile::start();
         try {
             $committed = $this->connection->commit();
         } catch (Throwable $e) {
             $this->settleFailedCommit();
 
             throw $e;
+        } finally {
+            $timer?->finish('COMMIT');
         }
         if (!$committed) {
             $this->settleFailedCommit();
@@ -489,12 +498,15 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     private function rollBackDriverTransaction(): bool
     {
+        $timer = QueryProfile::start();
         try {
             $rolledBack = $this->connection->rollBack();
         } catch (Throwable $e) {
             $this->settleFailedRollBack();
 
             throw $e;
+        } finally {
+            $timer?->finish('ROLLBACK');
         }
         if (!$rolledBack) {
             $this->settleFailedRollBack();
@@ -722,14 +734,18 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     public function exec($statement): int
     {
         $this->assertNotQuarantined('execute SQL');
-        if ($this->isInDebugMode()) {
-            /** @var callable $callback */
-            $callback = [$this->connection, 'exec'];
+        $timer = QueryProfile::start();
+        try {
+            if ($this->isInDebugMode()) {
+                $callback = $this->getWrappedConnection()->exec(...);
 
-            return $this->callUserFunctionWithLogging($callback, [$statement], $statement);
+                return $this->callUserFunctionWithLogging($callback, [$statement], $statement);
+            }
+
+            return $this->connection->exec($statement);
+        } finally {
+            $timer?->finish($statement);
         }
-
-        return $this->connection->exec($statement);
     }
 
     /**

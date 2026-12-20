@@ -101,12 +101,16 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
     public function query(): DataFetcherInterface
     {
         $this->connection->assertNotQuarantined('query');
-        if ($this->connection->isInDebugMode()) {
-            /** @var callable $callback */
-            $callback = [$this->connection->getWrappedConnection(), 'query'];
-            $statement = $this->connection->callUserFunctionWithLogging($callback, [$this->sql], $this->sql);
-        } else {
-            $statement = $this->connection->getWrappedConnection()->query($this->sql);
+        $timer = QueryProfile::start();
+        try {
+            if ($this->connection->isInDebugMode()) {
+                $callback = $this->connection->getWrappedConnection()->query(...);
+                $statement = $this->connection->callUserFunctionWithLogging($callback, [$this->sql], $this->sql);
+            } else {
+                $statement = $this->connection->getWrappedConnection()->query($this->sql);
+            }
+        } finally {
+            $timer?->finish($this->sql);
         }
         $this->statement = $statement;
 
@@ -219,14 +223,19 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
     public function execute(?array $inputParameters = null): bool
     {
         $this->connection->assertNotQuarantined('execute a statement');
-        if ($this->connection->isInDebugMode()) {
-            $sql = $this->getExecutedQueryString($inputParameters);
-            $args = ($inputParameters !== null) ? [$inputParameters] : [];
+        $timer = QueryProfile::start();
+        try {
+            if ($this->connection->isInDebugMode()) {
+                $sql = $this->getExecutedQueryString($inputParameters);
+                $args = ($inputParameters !== null) ? [$inputParameters] : [];
 
-            return $this->connection->callUserFunctionWithLogging([$this->statement, 'execute'], $args, $sql);
+                return $this->connection->callUserFunctionWithLogging([$this->statement, 'execute'], $args, $sql);
+            }
+
+            return $this->statement->execute($inputParameters);
+        } finally {
+            $timer?->finish($this->sql);
         }
-
-        return $this->statement->execute($inputParameters);
     }
 
     /**

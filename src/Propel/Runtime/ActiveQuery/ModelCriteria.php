@@ -30,6 +30,7 @@ use Propel\Runtime\ActiveQuery\Exception\UnknownModelException;
 use Propel\Runtime\ActiveQuery\Exception\UnknownRelationException;
 use Propel\Runtime\ActiveQuery\ModelCriteria as ActiveQueryModelCriteria;
 use Propel\Runtime\ActiveQuery\Traits\AggregateColumnsTrait;
+use Propel\Runtime\ActiveQuery\Traits\TypedFetchTrait;
 use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
@@ -74,6 +75,7 @@ class ModelCriteria extends BaseModelCriteria
 {
     use AggregateColumnsTrait;
     use ParsePKTrait;
+    use TypedFetchTrait;
 
     /**
      * @var string
