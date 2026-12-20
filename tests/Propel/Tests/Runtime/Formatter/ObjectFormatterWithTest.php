@@ -8,10 +8,14 @@
 
 namespace Propel\Tests\Runtime\Formatter;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\ActiveQuery\ModelCriteria;
+use Propel\Runtime\DataFetcher\ArrayDataFetcher;
 use Propel\Runtime\Exception\LogicException;
 use Propel\Runtime\Formatter\ObjectFormatter;
+use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Propel;
 use Propel\Tests\Bookstore\Author;
 use Propel\Tests\Bookstore\AuthorQuery;
@@ -29,8 +33,6 @@ use Propel\Tests\Bookstore\Publisher;
 use Propel\Tests\Bookstore\Review;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreEmptyTestBase;
-use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Group;
 use RuntimeException;
 
 use function count;
@@ -45,6 +47,77 @@ use function sort;
 #[Group('database')]
 class ObjectFormatterWithTest extends BookstoreEmptyTestBase
 {
+    /**
+     * @return void
+     */
+    public function testJoinedRowsRespectACustomAdderOnAPooledParent(): void
+    {
+        BookstoreDataPopulator::populate();
+        $wasPooling = Propel::isInstancePoolingEnabled();
+        Propel::enableInstancePooling();
+        try {
+            $id = BookQuery::create()->filterByISBN('043935806X')->select('Id')->findOne($this->con);
+            $book = new class () extends Book {
+                public int $calls = 0;
+
+                /**
+                 * @return $this
+                 */
+                public function addReview(Review $l): static
+                {
+                    ++$this->calls;
+
+                    return $this;
+                }
+            };
+            $book->setId($id);
+            $book->setNew(false);
+            BookTableMap::addInstanceToPool($book);
+            ReviewTableMap::clearInstancePool();
+            $books = BookQuery::create()->filterById($id)->joinWith('Book.Review')->find($this->con);
+            self::assertSame($book, $books[0]);
+            self::assertSame(2, $book->calls);
+        } finally {
+            BookTableMap::clearInstancePool();
+            ReviewTableMap::clearInstancePool();
+            $wasPooling ? Propel::enableInstancePooling() : Propel::disableInstancePooling();
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testRepeatedJoinedRowsKeepOneChildAndItsBackReference(): void
+    {
+        BookstoreDataPopulator::populate();
+        $wasPooling = Propel::isInstancePoolingEnabled();
+        Propel::disableInstancePooling();
+        try {
+            $query = BookQuery::create()->joinWith('Book.Review')->filterByISBN('043935806X');
+            $fetcher = $query->doSelect($this->con);
+            try {
+                $rows = iterator_to_array($fetcher, false);
+            } finally {
+                $fetcher->close();
+            }
+            self::assertCount(2, $rows);
+            $duplicateRows = new ArrayDataFetcher([$rows[0], $rows[1], $rows[0]]);
+            $duplicateRows->setIndexType(TableMap::TYPE_NUM);
+            $before = $this->con->getQueryCount();
+            $books = (new ObjectFormatter($query))->format($duplicateRows);
+            self::assertCount(1, $books);
+            $book = $books[0];
+            self::assertCount(2, $book->getReviews());
+            foreach ($book->getReviews() as $review) {
+                self::assertSame($book, $review->getBook());
+                self::assertFalse($review->isModified());
+            }
+            self::assertSame($before, $this->con->getQueryCount());
+        } finally {
+            $wasPooling ? Propel::enableInstancePooling() : Propel::disableInstancePooling();
+        }
+    }
+
     /**
      * @return void
      */

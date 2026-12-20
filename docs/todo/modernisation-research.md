@@ -1,3 +1,5 @@
+> Historical investigation of the projection branch. For current implementation status, measurements and open work, use the [modernization roadmap](propel-modernization.md).
+
 I investigated the `projection` branch at `baad6509d`, including the runtime, query builders, generated models, collections, database adapters, schema reverse engineering, and static analysis configuration.
 
 **My recommendation is to modernize this fork incrementally, starting with correctness, relationship hydration performance, and generated model type safety.** There are substantial improvements available without redesigning the ORM or breaking existing casino models.
@@ -43,9 +45,9 @@ Every new distinct child therefore triggers another increasingly expensive scan.
 
 Relevant code:
 
-- [ObjectBuilder.php:5212](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L5212)
-- [ObjectCollection.php:478](src/Propel/Runtime/Collection/ObjectCollection.php#L478)
-- [ObjectCollection.php:822](src/Propel/Runtime/Collection/ObjectCollection.php#L822)
+- [ObjectBuilder.php:5212](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
+- [ObjectCollection.php:478](../../src/Propel/Runtime/Collection/ObjectCollection.php)
+- [ObjectCollection.php:822](../../src/Propel/Runtime/Collection/ObjectCollection.php)
 
 #### Measured results
 
@@ -87,7 +89,7 @@ I would specifically avoid globally replacing `contains()` with indexed-only loo
 
 ### 2.2 ObjectFormatter performs unnecessary work
 
-[ObjectFormatter.php:126](src/Propel/Runtime/Formatter/ObjectFormatter.php#L126)
+[ObjectFormatter.php:126](../../src/Propel/Runtime/Formatter/ObjectFormatter.php)
 
 Every hydrated object currently executes:
 
@@ -114,7 +116,7 @@ This affects one of the most frequently executed paths in the ORM.
 
 The existing projection implementation is a good feature, particularly for GraphQL and list endpoints.
 
-However, [ActiveRecordHydrationTrait.php:76](src/Propel/Runtime/ActiveRecord/ActiveRecordHydrationTrait.php#L76) constructs a full-width row for every projected record.
+However, [ActiveRecordHydrationTrait.php:76](../../src/Propel/Runtime/ActiveRecord/ActiveRecordHydrationTrait.php) constructs a full-width row for every projected record.
 
 ```php
 $fullRow = array_fill(0, $plan['hydrateColumnCount'], null);
@@ -152,7 +154,7 @@ Preserve the existing fallback for older generated models and all protections ag
 
 ### 2.4 Collection differences can also become quadratic
 
-[Collection.php:459](src/Propel/Runtime/Collection/Collection.php#L459)
+[Collection.php:459](../../src/Propel/Runtime/Collection/Collection.php)
 
 `diff()` iterates one collection and calls `contains()` on the other.
 
@@ -168,7 +170,7 @@ This matters particularly when synchronizing large many-to-many relationships.
 
 **I would fix this first because the casino projects perform financially sensitive operations.**
 
-[ConnectionWrapper.php:233](src/Propel/Runtime/Connection/ConnectionWrapper.php#L233)
+[ConnectionWrapper.php:233](../../src/Propel/Runtime/Connection/ConnectionWrapper.php)
 
 The wrapper maintains its own transaction depth independently of PDO.
 
@@ -207,7 +209,7 @@ Keep the existing nested rollback semantics until a separate decision is made ab
 
 ### 3.2 Collection indexes can return incorrect positions
 
-[ObjectCollection.php:632](src/Propel/Runtime/Collection/ObjectCollection.php#L632)
+[ObjectCollection.php:632](../../src/Propel/Runtime/Collection/ObjectCollection.php)
 
 I reproduced this:
 
@@ -251,7 +253,7 @@ The current documentation also describes some lookups as O(1), although missing 
 
 ### 3.3 Reusing a query can return an empty result incorrectly
 
-[ObjectFormatter.php:35](src/Propel/Runtime/Formatter/ObjectFormatter.php#L35)
+[ObjectFormatter.php:35](../../src/Propel/Runtime/Formatter/ObjectFormatter.php)
 
 I reproduced this with a book containing two reviews:
 
@@ -277,7 +279,7 @@ This will also reduce unnecessary object retention in long-running workers.
 
 ### 3.4 JSON setters silently corrupt invalid data
 
-[ObjectBuilder.php:2369](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L2369)
+[ObjectBuilder.php:2369](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
 
 The generated JSON setter currently performs unchecked decoding and encoding.
 
@@ -343,9 +345,9 @@ That is exactly the kind of discrepancy that makes static analysis less trustwor
 
 Relevant generator code:
 
-- [ObjectBuilder.php:1667](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L1667)
-- [ObjectBuilder.php:2061](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L2061)
-- [ObjectBuilder.php:2699](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L2699)
+- [ObjectBuilder.php:1667](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
+- [ObjectBuilder.php:2061](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
+- [ObjectBuilder.php:2699](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
 
 #### Target generated code
 
@@ -424,9 +426,9 @@ Importantly, this can be implemented inside the generator without requiring olde
 
 ### 4.3 Replace loosely structured binding arrays
 
-[PreparedStatementDto.php](src/Propel/Runtime/ActiveQuery/SqlBuilder/PreparedStatementDto.php) still has untyped properties and an `array<mixed>` parameter collection.
+[PreparedStatementDto.php](../../src/Propel/Runtime/ActiveQuery/SqlBuilder/PreparedStatementDto.php) still has untyped properties and an `array<mixed>` parameter collection.
 
-[PdoAdapter.php:714](src/Propel/Runtime/Adapter/Pdo/PdoAdapter.php#L714) depends on parameter keys such as:
+[PdoAdapter.php:714](../../src/Propel/Runtime/Adapter/Pdo/PdoAdapter.php) depends on parameter keys such as:
 
 ```php
 $param['value'];
@@ -451,9 +453,9 @@ Current configuration:
 | Psalm baseline | 85 lines |
 | Generated fixtures analyzed by PHPStan configuration | No |
 
-[phpstan.neon](phpstan.neon) globally ignores missing iterable value types and unused traits, among other patterns.
+[phpstan.neon](../../phpstan.neon) globally ignores missing iterable value types and unused traits, among other patterns.
 
-[psalm.xml](psalm.xml) suppresses several categories, including implemented return type mismatches and uninitialized properties.
+[psalm.xml](../../psalm.xml) suppresses several categories, including implemented return type mismatches and uninitialized properties.
 
 I would prioritize:
 
@@ -472,14 +474,14 @@ No baseline expansion should be needed to accomplish this incrementally.
 
 The runtime already supports PostgreSQL `RETURNING`:
 
-- [PgsqlAdapter.php:151](src/Propel/Runtime/Adapter/Pdo/PgsqlAdapter.php#L151)
-- [InsertQuerySqlBuilder.php:53](src/Propel/Runtime/ActiveQuery/SqlBuilder/InsertQuerySqlBuilder.php#L53)
-- [InsertQueryExecutor.php:123](src/Propel/Runtime/ActiveQuery/QueryExecutor/InsertQueryExecutor.php#L123)
+- [PgsqlAdapter.php:151](../../src/Propel/Runtime/Adapter/Pdo/PgsqlAdapter.php)
+- [InsertQuerySqlBuilder.php:53](../../src/Propel/Runtime/ActiveQuery/SqlBuilder/InsertQuerySqlBuilder.php)
+- [InsertQueryExecutor.php:123](../../src/Propel/Runtime/ActiveQuery/QueryExecutor/InsertQueryExecutor.php)
 
 However, the generated Active Record insertion path still generates sequence-based `lastInsertId()` retrieval through:
 
-- [ObjectBuilder.php:7275](src/Propel/Generator/Builder/Om/ObjectBuilder.php#L7275)
-- [PgsqlPlatform.php:1105](src/Propel/Generator/Platform/PgsqlPlatform.php#L1105)
+- [ObjectBuilder.php:7275](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php)
+- [PgsqlPlatform.php:1105](../../src/Propel/Generator/Platform/PgsqlPlatform.php)
 
 I would consolidate PostgreSQL generated inserts around:
 
@@ -497,7 +499,7 @@ Keep the appropriate MySQL `lastInsertId()` path.
 
 ### 5.2 Introduce cursor pagination
 
-[PropelModelPager.php:118](src/Propel/Runtime/Util/PropelModelPager.php#L118) uses count and offset-based pagination.
+[PropelModelPager.php:118](../../src/Propel/Runtime/Util/PropelModelPager.php) uses count and offset-based pagination.
 
 For large casino transaction histories, game rounds and audit logs, introduce a separate cursor pagination API.
 
@@ -564,11 +566,11 @@ For financial operations, I would keep conflict behavior explicit and avoid impl
 
 The PostgreSQL parser executes additional queries for individual index columns and operator classes.
 
-[PgsqlSchemaParser.php:651](src/Propel/Generator/Reverse/PgsqlSchemaParser.php#L651)
+[PgsqlSchemaParser.php:651](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php)
 
 The MySQL parser similarly loads individual column descriptions and executes separate queries for primary and secondary indexes.
 
-[MysqlSchemaParser.php:318](src/Propel/Generator/Reverse/MysqlSchemaParser.php#L318)
+[MysqlSchemaParser.php:318](../../src/Propel/Generator/Reverse/MysqlSchemaParser.php)
 
 Recommended improvements:
 
@@ -602,7 +604,7 @@ Keep the shared SQL abstractions where PostgreSQL and MySQL actually differ. Two
 
 ## 7. CI and overall code quality
 
-The current [GitHub Actions workflow](.github/workflows/ci.yml#L17) is substantially outdated.
+The current [GitHub Actions workflow](../../.github/workflows/ci.yml) is substantially outdated.
 
 It still specifies:
 
@@ -692,7 +694,7 @@ I performed this investigation against the current checkout using PHP 8.5.12.
 I would preserve compatibility with existing committed casino models throughout the modernization. A wholesale rewrite is unnecessary.
 
 
-Created [docs/todo/propel-modernization.md](docs/todo/propel-modernization.md).
+Created [docs/todo/propel-modernization.md](../../docs/todo/propel-modernization.md).
 
 The plan includes the performance findings, type safety improvements, database modernization, regression tests and a dedicated **Chipstars upgrade checklist**.
 

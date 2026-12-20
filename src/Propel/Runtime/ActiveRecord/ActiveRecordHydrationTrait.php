@@ -11,11 +11,6 @@ namespace Propel\Runtime\ActiveRecord;
 use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Map\TableMap;
 
-use function array_key_exists;
-use function constant;
-use function count;
-use function defined;
-use function is_array;
 use function sprintf;
 
 trait ActiveRecordHydrationTrait
@@ -27,81 +22,36 @@ trait ActiveRecordHydrationTrait
     private array $loadedColumns = [];
 
     /**
-     * Hydrate only selected columns while retaining the generated model's
-     * normal enum, UUID, date and database-type conversions.
-     *
-     * Generated hydrate() methods expect a complete row in table-column order.
-     * This fills unselected positions with null then delegates to hydrate(),
-     * keeping the conversion logic in one generated implementation.
-     *
      * @param array<int|string, mixed> $row
-     * @param list<string> $columnNames PHP column names, in SELECT order
+     * @param list<string> $columnNames PHP column names in SELECT order
      */
     public function hydrateProjection(array $row, array $columnNames, string $indexType = TableMap::TYPE_NUM): void
     {
-        /** @var array<class-string, array{positions: array<string, int>, lazyColumns: array<string, true>, hydrateColumnCount: int}> $plans */
-        static $plans = [];
-        $class = static::class;
-        $tableMapClass = static::TABLE_MAP;
-        if (!isset($plans[$class])) {
-            $allColumns = $tableMapClass::getFieldNames(TableMap::TYPE_PHPNAME);
+        $this->hydratePlannedProjection($row, new ProjectionPlan(static::class, $columnNames, $indexType));
+    }
 
-            $hydrateColumnNamesConstant = $tableMapClass . '::HYDRATE_COLUMN_NAMES';
-            if (!defined($hydrateColumnNamesConstant)) {
-                throw new PropelException(sprintf(
-                    '%s is missing HYDRATE_COLUMN_NAMES. Regenerate models before using projections.',
-                    $tableMapClass,
-                ));
-            }
-
-            $hydrateColumns = constant($hydrateColumnNamesConstant);
-            if (!is_array($hydrateColumns)) {
-                throw new PropelException(sprintf('%s must be a list of PHP column names.', $hydrateColumnNamesConstant));
-            }
-
-            /** @var list<string> $hydrateColumns */
-            $positions = array_flip($hydrateColumns);
-            $lazyColumns = array_fill_keys(array_diff($allColumns, $hydrateColumns), true);
-
-            $plans[$class] = [
-                'positions' => $positions,
-                'lazyColumns' => $lazyColumns,
-                'hydrateColumnCount' => count($hydrateColumns),
-            ];
+    /**
+     * @internal
+     *
+     * @param array<int|string, mixed> $row
+     */
+    public function hydratePlannedProjection(array $row, ProjectionPlan $plan): void
+    {
+        if ($plan->model !== static::class) {
+            throw new PropelException(sprintf('Cannot hydrate %s with a projection for %s.', static::class, $plan->model));
         }
-
-        $plan = $plans[$class];
-        $positions = $plan['positions'];
-        $lazyColumns = $plan['lazyColumns'];
-        $fullRow = array_fill(0, $plan['hydrateColumnCount'], null);
-        $loadedColumns = [];
-
-        foreach ($columnNames as $position => $columnName) {
-            if (isset($lazyColumns[$columnName])) {
-                throw new PropelException(sprintf(
-                    'Lazy-loaded column "%s" cannot be used in a projection for %s.',
-                    $columnName,
-                    static::class
-                ));
+        $plan->validate($row);
+        if ($plan->compact && method_exists($this, 'hydrateProjectedScalars')) {
+            $this->hydrateProjectedScalars($row, $plan->keys);
+        } else {
+            $fullRow = array_fill(0, $plan->width, null);
+            foreach ($plan->keys as $position => $key) {
+                $fullRow[$position] = $row[$key];
             }
-            if (!array_key_exists($columnName, $positions)) {
-                throw new PropelException(sprintf('Unknown projection column "%s" for %s.', $columnName, static::class));
-            }
-
-            $rowKey = $indexType === TableMap::TYPE_NUM
-                ? $position
-                : $tableMapClass::translateFieldName($columnName, TableMap::TYPE_PHPNAME, $indexType);
-            if (!array_key_exists($rowKey, $row)) {
-                throw new PropelException(sprintf('Projection result is missing column "%s" for %s.', $columnName, static::class));
-            }
-
-            $fullRow[$positions[$columnName]] = $row[$rowKey];
-            $loadedColumns[$columnName] = true;
+            $this->hydrate($fullRow);
         }
-
-        $this->hydrate($fullRow);
         $this->partialObject = true;
-        $this->loadedColumns = $loadedColumns;
+        $this->loadedColumns = $plan->loaded;
     }
 
     public function isPartial(): bool

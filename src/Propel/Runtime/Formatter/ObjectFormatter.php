@@ -9,8 +9,11 @@
 namespace Propel\Runtime\Formatter;
 
 use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
+use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
 use Propel\Runtime\Exception\LogicException;
+use ReflectionMethod;
+use WeakMap;
 
 /**
  * Object formatter for Propel query
@@ -20,6 +23,47 @@ use Propel\Runtime\Exception\LogicException;
  */
 class ObjectFormatter extends AbstractFormatter
 {
+    /**
+     * @var WeakMap<\Propel\Runtime\Collection\ObjectCollection, int>|null
+     */
+    private ?WeakMap $joinedCollections = null;
+
+    /**
+     * @var array<class-string, array<string, bool>>
+     */
+    private array $hydrationAdders = [];
+
+    /**
+     * @return bool
+     */
+    private function canAppend(ObjectCollection $collection, object $child, bool $fresh): bool
+    {
+        return $this->joinedCollections !== null && $collection->canAppendHydrated($child, $fresh, $this->joinedCollections);
+    }
+
+    /**
+     * @return bool
+     */
+    private function hasHydrationAdder(object $parent, string $adder, string $init): bool
+    {
+        $helper = $adder . 'FromHydration';
+        if (!method_exists($parent, $helper)) {
+            return false;
+        }
+
+        $base = new ReflectionMethod($parent, $helper);
+        if (!$base->isPublic()) {
+            return false;
+        }
+        foreach ([$adder, 'do' . ucfirst($adder), $init] as $method) {
+            if (!method_exists($parent, $method) || (new ReflectionMethod($parent, $method))->getDeclaringClass()->name !== $base->getDeclaringClass()->name) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * Root objects of the result being formatted, keyed by serialized primary key, so the rows of a one-to-many with() attach to one object. It lives for one format() call only.
      *
@@ -51,6 +95,7 @@ class ObjectFormatter extends AbstractFormatter
                 if ($this->hasLimit) {
                     throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
                 }
+                $this->joinedCollections = new WeakMap();
                 foreach ($dataFetcher as $row) {
                     $object = $this->getAllObjectsFromRow($row);
                     $pk = $object->getPrimaryKey();
@@ -69,6 +114,8 @@ class ObjectFormatter extends AbstractFormatter
             }
         } finally {
             $this->objects = [];
+            $this->joinedCollections = null;
+            $this->hydrationAdders = [];
             $dataFetcher->close();
         }
 
@@ -107,11 +154,16 @@ class ObjectFormatter extends AbstractFormatter
                 throw new LogicException('Cannot use limit() in conjunction with with() on a one-to-many relationship. Please remove the with() call, or the limit() call.');
             }
 
+            if ($this->isWithOneToMany()) {
+                $this->joinedCollections = new WeakMap();
+            }
             foreach ($dataFetcher as $row) {
                 $result = $this->getAllObjectsFromRow($row);
             }
         } finally {
             $this->objects = [];
+            $this->joinedCollections = null;
+            $this->hydrationAdders = [];
             $dataFetcher->close();
         }
 
@@ -183,7 +235,13 @@ class ObjectFormatter extends AbstractFormatter
             $hydrationChain[$modelWith->getRightPhpName()] = $endObject;
 
             $relationMethod = $modelWith->getRelationMethod();
-            $startObject->$relationMethod($endObject);
+            $useIndexedAdder = $modelWith->isAdd() && $this->joinedCollections !== null
+                && ($this->hydrationAdders[$startObject::class][$relationMethod] ??= $this->hasHydrationAdder($startObject, $relationMethod, $modelWith->getInitMethod()));
+            if ($useIndexedAdder) {
+                $startObject->{$relationMethod . 'FromHydration'}($endObject, $this->canAppend(...));
+            } else {
+                $startObject->$relationMethod($endObject);
+            }
 
             if ($modelWith->isAdd()) {
                 $resetPartialMethod = $modelWith->getResetPartialMethod();

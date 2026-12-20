@@ -242,3 +242,13 @@ if ($jobs->removeObjectFast($job2)) {
 - Use `removeObjects()` when order matters and you are removing many items.
 - Use `removeObjectFast()` when order does not matter and removal throughput is more important.
 - Use `markRecordIndexDirty()` or `repairRecordIndex()` when objects already in the collection change the fields that contribute to `hashCode()`.
+
+## Joined hydration and differences
+
+The standard ObjectFormatter can use the generated `add…FromHydration()` helper on a freshly initialized, ordinary ObjectCollection. It tracks expected collection sizes in a WeakMap scoped to one result. New, modified or keyless children, pending deletions, custom adders, pre-existing collections and older models use the public path. Indexed hits still go through the public adder. A trusted miss uses the same generated doAdd method, including the back-reference.
+
+An ordinary public `contains()` miss may still scan every record to recover a changed identity. Do not use the hydration shortcut to add application objects. Mark the record index dirty after externally changing identity fields.
+
+For two ordinary ObjectCollection instances containing objects, `diff()` builds temporary lookup sets from the right side's current identities. Expected work is linear in the combined sizes, with temporary space proportional to the right side. The result retains the left side's order, duplicate occurrences, original object instances, model and formatter. Subclasses, tuple collections and scalar inputs retain the original comparison path.
+
+[Performance measurements and commands](Performance.md)

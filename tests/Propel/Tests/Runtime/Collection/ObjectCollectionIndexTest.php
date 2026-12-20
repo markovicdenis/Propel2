@@ -10,6 +10,7 @@ namespace Propel\Tests\Runtime\Collection;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Runtime\Collection\ObjectCollection;
+use Propel\Runtime\Formatter\ObjectFormatter;
 use Propel\Tests\TestCase;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
@@ -29,6 +30,51 @@ use function is_object;
  */
 class ObjectCollectionIndexTest extends TestCase
 {
+    /**
+     * @return void
+     */
+    public function testDifferenceUsesCurrentKeysAndPreservesDuplicates(): void
+    {
+        $retained = new MutableKeyRecord('a');
+        $changed = new MutableKeyRecord('a');
+        $right = new ObjectCollection([$changed]);
+        $changed->key = 'b';
+        $formatter = new ObjectFormatter();
+        $left = new ObjectCollection([$retained, $changed, new MutableKeyRecord('b'), $retained], MutableKeyRecord::class, $formatter);
+        $diff = $left->diff($right);
+        self::assertSame([$retained, $retained], $diff->getArrayCopy());
+        self::assertSame($formatter, $diff->getFormatter());
+        self::assertSame($left->getFullyQualifiedModel(), $diff->getFullyQualifiedModel());
+
+        $custom = new class () extends ObjectCollection {
+            /**
+             * @return bool
+             */
+            public function contains(mixed $element): bool
+            {
+                return true;
+            }
+        };
+        self::assertCount(0, $left->diff($custom));
+        self::assertSame([2], (new ObjectCollection([1, 2]))->diff(new ObjectCollection([1]))->getArrayCopy());
+    }
+
+    /**
+     * @return void
+     */
+    public function testDisjointDifferenceHashesEachRecordAtMostTwice(): void
+    {
+        $left = new ObjectCollection();
+        $right = new ObjectCollection();
+        for ($i = 0; $i < 100; ++$i) {
+            $left[] = new MutableKeyRecord('l' . $i);
+            $right[] = new MutableKeyRecord('r' . $i);
+        }
+        MutableKeyRecord::$hashCodeCalls = 0;
+        self::assertCount(100, $left->diff($right));
+        self::assertLessThanOrEqual(400, MutableKeyRecord::$hashCodeCalls);
+    }
+
     /**
      * @return void
      */

@@ -2905,6 +2905,68 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
         $this->addHydrateOpen($script);
         $this->addHydrateBody($script);
         $this->addHydrateClose($script);
+        $this->addScalarProjectionHydrator($script);
+    }
+
+    /**
+     * Reuse the normal converters with position zero and the compact column index as the offset.
+     *
+     * @return void
+     */
+    private function addScalarProjectionHydrator(string &$script): void
+    {
+        $table = $this->getTable();
+        if ($table->getChildrenColumn() !== null || $this->hasBehaviorModifier('postHydrate') || !$this->getBuildProperty('generator.objectModel.addSaveMethod')) {
+            return;
+        }
+
+        $cases = '';
+        $reset = '';
+        $last = -1;
+        foreach ($table->getColumns() as $position => $column) {
+            if ($column->isLazyLoad() || !$column->isPhpPrimitiveType()) {
+                return;
+            }
+            $expression = $this->getResolveFromRowExpression($column, 0);
+            if ($expression === null) {
+                return;
+            }
+            $property = '$this->' . $column->getLowercasedName();
+            $reset .= "$property = ";
+            $cases .= "
+                    $position => $property = $expression,";
+            $last = $position;
+        }
+
+        if ($cases === '') {
+            return;
+        }
+        $model = var_export($this->getStubObjectBuilder()->getClassName(), true);
+        // The keys are the positions of HYDRATE_COLUMN_NAMES, which lists every column here (none is lazy), so the match covers each one. Table::getColumns() is a list: removeColumn() reindexes it.
+        $script .= "
+    /**
+     * @internal
+     *
+     * @param array<int, mixed> \$row
+     * @param array<int<0, $last>, int> \$keys
+     */
+    protected function hydrateProjectedScalars(array \$row, array \$keys): void
+    {
+        try {
+            {$reset}null;
+            \$indexType = TableMap::TYPE_NUM;
+            foreach (\$keys as \$position => \$startcol) {
+                match (\$position) {{$cases}
+                };
+            }
+            \$this->resetModified();
+            \$this->resetProjectionState();
+            \$this->setNew(false);
+        } catch (Exception \$e) {
+            throw new PropelException(sprintf('Error populating %s object', $model), 0, \$e);
+        }
+    }
+";
     }
 
     /**
@@ -5209,6 +5271,10 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
 
         $scheduledForDeletion = lcfirst($this->getRefFKPhpNameAffix($refFK, true)) . 'ScheduledForDeletion';
 
+        $relation = $this->getRefFKPhpNameAffix($refFK, false);
+        $plural = $this->getRefFKPhpNameAffix($refFK, true);
+        $initialize = "            \$this->init{$plural}();
+            \$this->{$collName}Partial = true;";
         $script .= "
     /**
      * Method called to associate a $className object to this object
@@ -5217,15 +5283,14 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
      * @param $className \$l $className
      * @return \$this The current object (for fluent API support)
      */
-    public function add" . $this->getRefFKPhpNameAffix($refFK, false) . "($className \$l)
+    public function add{$relation}($className \$l)
     {
         if (\$this->$collName === null) {
-            \$this->init" . $this->getRefFKPhpNameAffix($refFK, true) . "();
-            \$this->{$collName}Partial = true;
+$initialize
         }
 
         if (!\$this->{$collName}?->contains(\$l)) {
-            \$this->doAdd" . $this->getRefFKPhpNameAffix($refFK, false) . "(\$l);
+            \$this->doAdd{$relation}(\$l);
 
             if (\$this->{$scheduledForDeletion} && \$this->{$scheduledForDeletion}->contains(\$l)) {
                 \$this->{$scheduledForDeletion}->remove(\$this->{$scheduledForDeletion}->search(\$l));
@@ -5233,6 +5298,26 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
         }
 
         return \$this;
+    }
+
+    /** @internal Used only while formatting joined rows. */
+    public function add{$relation}FromHydration($className \$l, \\Closure \$canAppend): void
+    {
+        if (\$this->$scheduledForDeletion !== null || \$l->isNew() || \$l->isModified() || \$l->isPrimaryKeyNull()) {
+            \$this->add{$relation}(\$l);
+
+            return;
+        }
+
+        \$fresh = \$this->$collName === null;
+        if (\$fresh) {
+$initialize
+        }
+        if (\$this->$collName !== null && \$canAppend(\$this->$collName, \$l, \$fresh)) {
+            \$this->doAdd{$relation}(\$l);
+        } else {
+            \$this->add{$relation}(\$l);
+        }
     }
 ";
     }

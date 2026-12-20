@@ -20,6 +20,8 @@ use Propel\Runtime\Map\RelationMap;
 use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Propel;
 use NoDiscard;
+use WeakMap;
+use Override;
 
 use function array_is_list;
 use function array_key_exists;
@@ -547,6 +549,73 @@ class ObjectCollection extends Collection
     public function repairRecordIndex(): void
     {
         $this->rebuildIndex();
+    }
+
+    /**
+     * Only the formatter that initialized an empty relation can trust an indexed miss. Abandon the shortcut on a change outside its expected append sequence.
+     *
+     * @internal
+     *
+     * @param WeakMap<\Propel\Runtime\Collection\ObjectCollection, int> $owned
+     *
+     * @return bool
+     */
+    public function canAppendHydrated(object $record, bool $fresh, WeakMap $owned): bool
+    {
+        if (static::class !== self::class || $this->recordIndexDirty) {
+            return false;
+        }
+        $count = count($this->data);
+        if ($fresh && $count === 0) {
+            $owned[$this] = 0;
+        }
+        if (($owned[$this] ?? null) !== $count) {
+            unset($owned[$this]);
+
+            return false;
+        }
+        if ($this->containsInstance($record) || $this->containsSameRecordIndexed($record)) {
+            return false;
+        }
+        $owned[$this] = $count + 1;
+
+        return true;
+    }
+
+    /**
+     * Build membership once from current keys, including keys changed since insertion.
+     *
+     * @return \Propel\Runtime\Collection\Collection
+     */
+    #[Override]
+    public function diff(Collection $collection): Collection
+    {
+        if (static::class !== self::class || $collection::class !== self::class) {
+            return parent::diff($collection);
+        }
+
+        $instances = [];
+        $records = [];
+        foreach ($collection->data as $object) {
+            if (!is_object($object)) {
+                return parent::diff($collection);
+            }
+            $instances[spl_object_id($object)] = true;
+            $records[$this->getHashCode($object)] = true;
+        }
+
+        // Collection::__clone() deep-copies every row, only to discard it on clear().
+        $diff = new self([], $this->fullyQualifiedModel, $this->formatter);
+        foreach ($this->data as $object) {
+            if (!is_object($object)) {
+                return parent::diff($collection);
+            }
+            if (!isset($instances[spl_object_id($object)]) && !isset($records[$this->getHashCode($object)])) {
+                $diff[] = $object;
+            }
+        }
+
+        return $diff;
     }
 
     /**

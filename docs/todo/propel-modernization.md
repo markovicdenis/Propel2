@@ -1,10 +1,36 @@
-# Propel modernization and Chipstars upgrade plan
+# Propel modernization roadmap
 
-Use the [implementation guide](propel-implementation-guide.md) to assign individual changes. Start with task 01 for the Chipstars dependency update. Each task includes implementation steps and tests.
+Updated 2026-12-20. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Keep SQLite as a fast test platform. The current consumer for verification is Rivalix. Chipstars verification is deferred until the shared core migration.
 
-Reviewed 2026-12-19. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Retain SQLite for fast tests. Chipstars will consume this fork on its next dependency update. Validate the runtime update independently of model regeneration so each change can be rolled back separately.
+## Implementation status
 
-## 0. Next Chipstars update
+The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `9aae1c8e2` and Rivalix core `feature/welcome-bonus` at `2833669b1`. Rivalix still locks Propel `dev-modernization` at `0f274f7c9`. No dependency update, consumer-wide regeneration or deployment is included.
+
+| Task | State | Remaining work |
+| --- | --- | --- |
+| 01 Consumer upgrade | Partial | Finish the consumer matrix, including Chipstars after the shared core migration |
+| 02 Transaction loss | Implemented | Repeat worker and driver checks at rollout |
+| 03 Statement isolation | Implemented | Measure MySQL separately and monitor production latency |
+| 04 Collection indexes | Implemented | Keep mutable-key and randomized tests |
+| 05 Formatter state | Implemented | Preserve custom formatter contracts |
+| 06 Relationship joins and diff | Implemented for eligible paths | Verify regenerated consumer models and broader join shapes |
+| 07 Projection hydration | Implemented for eligible paths | Measure representative mixed-type consumer models before extending coverage |
+| 08 JSON integrity | Implemented in Propel and checked on Rivalix log models | Verify remaining consumers on regeneration |
+| 09 Accurate native types | **Next** | Start with INTEGER, VARCHAR and BOOLEAN |
+| 10 Schema safety and introspection | Open | Prove empty second diffs before batching catalog queries |
+| 11–13 Generated IDs, cursor pagination, bulk writes | Open | Independent improvements |
+| 14 CI and platform cleanup | Open | PHP 8.5 and target driver jobs can proceed independently |
+
+### Verification record
+
+- Two isolated fixture builds produced the same failing test names. Agnostic went from 2,858 to 2,860 tests with 14 errors and 39 failures. SQLite went from 1,311 to 1,315 tests with 16 errors and 98 failures. All six added tests passed. Generated fixture lint, PHPStan and Psalm passed. No analysis baselines changed.
+- Rivalix ran the same 137 selected tests against its installed runtime and the local Propel sources with the updated core. Both passed with 482 assertions and three warnings. The selection includes PostgreSQL savepoints, overlapping statements, pool checks, log models and GraphQL. A separate selection including QueryModifierTest reproduced the same two quoting failures on both runtimes.
+- Small generated benchmark fixtures worked in both directions. New models ran on the installed Rivalix runtime and baseline models ran on the updated runtime. Full consumer regeneration on the oldest supported runtime, full Rivalix tests, standalone Propel PostgreSQL and MySQL suites and production worker measurements remain open.
+- [Benchmark commands, measurements, eligibility and rollback](../Performance.md)
+
+## 0. Deferred Chipstars release checklist
+
+The following is historical evidence from 2026-12-19. Recheck all revisions and wrapper settings when the brand migrates. The old comparison used Propel `baad6509d` as its candidate.
 
 | Component | Reviewed revision |
 | --- | --- |
@@ -13,7 +39,7 @@ Reviewed 2026-12-19. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Retain SQLi
 | Chipstars core submodule | `de20b01fa` |
 | Propel installed and locked in Chipstars | `721aac6b9` on dev-projection |
 
-Chipstars paths below are relative to its brand root. Database extension paths are relative to `core/src/shared/Infrastructure/Database/`. Both `ConnectionManager.php` and `ConnectionManagerSwoole.php` enable prepared statement caching and configure `Extensions/CustomConnectionWrapper.php`. The internal generator configuration is `core/src/internal/Infrastructure/Db/propel.php`.
+Chipstars paths below are relative to its brand root. Database extension paths are relative to `core/src/shared/Infrastructure/Database/`. At that revision both `ConnectionManager.php` and `ConnectionManagerSwoole.php` enabled prepared statement caching and configured `Extensions/CustomConnectionWrapper.php`. The internal generator configuration is `core/src/internal/Infrastructure/Db/propel.php`.
 
 ### Evidence from the upgrade comparison
 
@@ -26,8 +52,8 @@ Chipstars paths below are relative to its brand root. Database extension paths a
 
 - [ ] Record the exact candidate SHA when updating. Review changes since this snapshot and resolve Composer in an isolated Chipstars checkout. Check the lockfile diff and PHP platform requirements. Run Chipstars tooling from the brand root.
 - [ ] Exercise committed models first. Compare the unit selection below, Chipstars PHPStan, savepoint integration, pooled connection health and GraphQL join, count and projection tests against the pin. Use the pinned test database only. Include worker reuse and separate coroutine connections.
-- [ ] Verify the changed [statement contract](../../src/Propel/Runtime/Connection/StatementWrapper.php#L287). `CustomStatementWrapper` inherits `fetchColumn()`. Exhaustion returned an empty string on the pin in the SQLite probe and returns false on the candidate. Check strict comparisons, nullable string returns, SQL NULL, boolean false, empty string, zero and invalid indexes. Distinguish statement calls from DataFetcher calls. Include partition existence checks, connection health and notification row lookup.
-- [ ] Reproduce the two shared wrapper risks below on target drivers. Record exposure and mitigation before rollout. Both existed on the pin. Track them independently from regressions introduced by the upgrade.
+- [ ] Verify the changed [statement contract](../../src/Propel/Runtime/Connection/StatementWrapper.php). `CustomStatementWrapper` inherits `fetchColumn()`. Exhaustion returned an empty string on the pin in the SQLite probe and returns false on the candidate. Check strict comparisons, nullable string returns, SQL NULL, boolean false, empty string, zero and invalid indexes. Distinguish statement calls from DataFetcher calls. Include partition existence checks, connection health and notification row lookup.
+- [ ] Repeat transaction-loss and overlapping-statement tests on target drivers. Verify that the consumer override never shares driver handles and discards callbacks after transaction loss.
 - [ ] Generate representative models in a disposable checkout, lint them and compare signatures and SQL. Run old models on the candidate and new models on the oldest runtime still deployed by a consumer. Keep the prior lockfile and generated model revision available for rollback.
 - [ ] Confirm no unexpected migration diff on disposable schemas, including partitions and timezone-aware timestamps. A runtime upgrade should require no application schema change. Roll out to a worker cohort and compare transaction failures, cursor errors, memory and latency before expanding.
 
@@ -38,54 +64,26 @@ php -dxdebug.mode=off vendor/bin/phpunit --do-not-record-test-run-history \
   core/tests/shared/Infrastructure/Database/{Extensions/CustomConnectionWrapperTest,SavepointTransactionTest,ConnectionFailureDetectorTest,Types/JsonObjectTest,Queries/QueryModifierTest}.php
 ```
 
-## 1. Correctness first
+## 1. Correctness
 
-### P0. Transaction state and after-commit callbacks
-
-[ConnectionWrapper](../../src/Propel/Runtime/Connection/ConnectionWrapper.php#L233) tracks logical nesting separately from physical transaction state. In SQLite, begin through the wrapper, roll back directly on the underlying connection, then roll back through the wrapper. Depth remained one. A subsequent transaction inserted a row and threw, yet the row survived. This deliberately simulates loss of the physical transaction. Production incidence is unknown.
-
-With Chipstars' custom wrapper on both revisions the same loss left depth one and one pending callback. Explicit `forceResetTransactionState()` cleared the callback. `SavepointTransaction.php` already detects a missing physical transaction in commit and rollback and resets state. Its commit path returns silently in that case.
-
-- [ ] **Propel** Update depth only after successful transitions. Detect lost physical transactions before accepting another nested scope or reporting commit success. Reset stale state, surface the failure and preserve the original exception if cleanup fails. Never automatically retry a write with an unknown commit outcome.
-- [ ] **Chipstars** Coordinate reset with callback disposal and diagnostics. A reset to depth zero followed by a successful return could flush stale callbacks. Verify only confirmed outer commits flush once. Failed commits, force reset, rollback and disposal must never publish abandoned work. Retire connections whose physical state cannot be established.
-- [ ] **Both** Test failed begin, lost transaction, failed commit, subsequent reuse and nested rollback. Preserve rollback-only semantics. Verify savepoint callback marks, optional discard, prior rollback-only state and missing savepoints. Keep application savepoint policy in Chipstars.
-
-### P0. Prepared statement isolation
-
-[Propel prepare()](../../src/Propel/Runtime/Connection/ConnectionWrapper.php#L415) returns the cached wrapper. Chipstars overrides prepare(), warms up after two uses by default, bounds the cache at 128 by default and clones cached wrappers. The clone shares the PDO statement. Both caches use SQL alone as the key.
-
-Reproduced with Chipstars on both revisions using SQLite. Warm the cache for `SELECT 1 UNION ALL SELECT 2`. Execute A and fetch 1. Prepare and execute B with the same SQL and fetch 1. A reads 2, then B is exhausted. Independent cursors should each return 2.
-
-- [ ] **Both** Reuse only idle handles. Give overlapping callers independent statements, including the interval between binding and execution. Bypass caching for nondefault options until cache keys include all relevant driver options. Test interleaved bindings, cursor closure, early iteration exit, exceptions and re-execution.
-- [ ] **Chipstars** Preserve cache warmup, eviction, internal query bypass, failure reporting, redacted SQL diagnostics and disposal. Test `ManagesPreparedStatementCacheTrait` and `CustomStatementWrapper`. A parent-only prepare change cannot fix the override. Benchmark cache enabled and disabled.
-
-### P0. Collection invariants and JSON integrity
-
-- [ ] [ObjectCollection](../../src/Propel/Runtime/Collection/ObjectCollection.php#L632) accepts offset 5 followed by append at 6 but reports position 1. Appending the same instance twice and popping once makes containsInstance() false. Define sparse key and duplicate behavior, repair all mutations and compare randomized operations against a linear reference. Cover primary key mutation and unsaved records.
-- [ ] [JSON generation](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L2369) silently converted malformed input to JSON null, an oversized integer to a rounded float and an unencodable value to false. Throw on invalid encoding and decoding before modifying state. Preserve numeric tokens in raw JSON and define SQL NULL versus JSON null, scalar and equality semantics.
-- [ ] **Chipstars** `Generators/CustomObjectBuilder.php` patches the parent's encoding line by string replacement and overrides the getter. Committed TransactionLog and CallbackRequestLog setters already throw on encoding failure but decode strings unchecked. Once Propel owns strict encoding, remove the redundant patch in a compatible consumer release. Until then verify the generated result explicitly. Cover nullable access, projection guards, JsonList and JsonObject.
+- [x] ConnectionWrapper tracks transaction ownership, detects lost scopes, resets stale state and quarantines inconclusive connections. Cleanup logging preserves the original exception. Application callback policy stays in core.
+- [x] Each prepare call owns a driver statement. The Propel cache setting remains available for compatibility. Rivalix removed the shared wrapper cache and enabled native PostgreSQL single-call execution for normal read, write and Swoole connections.
+- [x] ObjectCollection repairs sparse and duplicate indexes and preserves mutable-key lookup behavior.
+- [x] Generated JSON accessors reject invalid input and preserve raw numeric tokens. copyInto preserves scalar JSON and distinguishes SQL NULL from JSON null. Rivalix log models have targeted regression coverage.
+- [ ] Repeat consumer-specific callback, JSON override, pooling and dialect verification when Chipstars adopts the shared branch.
 
 ## 2. Hydration and collection performance
 
 ### Baseline
 
-Generated bookstore models on PHP 8.5.12, Xdebug off, SQLite in memory, pooling disabled. One book with distinct persisted review IDs, fresh `BookQuery::create()->joinWith('Book.Review')->find($con)` per iteration. Median of three runs. Fixture setup excluded.
+[Reproduce the before and after measurements](../Performance.md). At 2,000 children the indexed join took 15.0 ms against 734.5 ms on the baseline. For 2,000 projected rows the scalar model path took 8.1 ms against 31.1 ms. These are local SQLite fixtures.
 
-| Reviews | End-to-end ms |
-| ---: | ---: |
-| 50 | 1.1 |
-| 250 | 14.2 |
-| 500 | 51.5 |
-| 1,000 | 188.9 |
-| 2,000 | 744.4 |
-
-The [generated adder](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L5212) calls contains() for each child. An indexed miss triggers a [linear repair scan](../../src/Propel/Runtime/Collection/ObjectCollection.php#L822). At 2,000 children the isolated adder took 704 ms versus 2.1 ms for indexed membership and append alone. The comparison omits relationship synchronization.
-
-- [ ] **P1** Commit a repeatable benchmark measuring time, peak memory, query count and identity comparisons. Include pooling on and off, duplicate join rows, nested joins, composite keys, many parents and disjoint collection differences. Target near-linear growth as fan-out doubles. Check child counts, order, back-references and dirty flags.
-- [ ] **P1** Use indexed membership during trusted hydration and a temporary identity lookup for [collection differences](../../src/Propel/Runtime/Collection/Collection.php#L459). Retain mutation recovery for public operations. Avoid generating calls unavailable on older runtimes.
-- [ ] **P1** Scope [ObjectFormatter](../../src/Propel/Runtime/Formatter/ObjectFormatter.php#L35) state to each result and close cursors on exceptional exits. Reusing the same joined query with keepQuery(false) returned one book then zero. Require identical results on repeated execution and after exceptions.
-- [ ] **P1** Skip primary key serialization for plain reads. Deduplicate once per joined row. Chipstars' `Formatters/UnpooledObjectFormatter.php` directly reads protected `$objects` using serialized primary keys. Preserve that contract until migrated. Test GraphQL and contact-list reads without polluting the instance pool. Preserve `SelectReturnsArraysTrait` behavior for grouped scalar queries.
-- [ ] **P1** [Projection hydration](../../src/Propel/Runtime/ActiveRecord/ActiveRecordHydrationTrait.php#L76) fills a full-width row then calls hydrate(). Benchmark 4 of 100 columns against full hydration and scalar select. Compile the selected mapping once per query, reuse generated converters and retain the current fallback. Verify omitted columns, explicit nulls, lazy fields, enums, lifecycle hooks and partial-object write protections.
+- [x] Scope joined identity state to one result, close cursors on exceptional exits and skip plain-read identity serialization when the map is empty.
+- [x] Add an in-memory benchmark with pooling on and off, identity counts, SQL counts, time and memory. Check growth by operation count.
+- [x] Use indexed membership during eligible fresh one-to-many hydration. Keep the public adder for older models, custom behavior and existing collections. Optimize ordinary object collection differences using current instance and record identities.
+- [x] Compile selected column mappings per result. Generate optional scalar hydration for eligible numeric rows. Preserve the full hydration fallback and existing projection guards.
+- [ ] Measure composite and sibling joins, many parents, representative mixed-type models and application-specific formatters. Include production-shaped result sizes and payload bytes before extrapolating these gains.
+- [ ] Regenerate consumer models in isolation and compare custom builders and SQL before shipping the generated helpers. Existing models continue to use compatible fallbacks.
 
 ## 3. Type safety and generator compatibility
 
@@ -97,10 +95,10 @@ The [generated adder](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L5
 
 ## 4. Modern database work
 
-- [ ] **P2** Align [generated inserts](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L7385) with the existing PostgreSQL query executor's RETURNING support. Cover identity, sequences, explicit IDs, partitioned tables and zero returned rows. Preserve MySQL lastInsertId behavior and verify ID ranges.
-- [ ] **P2** Add optional cursor pagination alongside [the pager](../../src/Propel/Runtime/Util/PropelModelPager.php#L118). Fetch one extra row, require deterministic ordering with a unique tie-breaker, and cover mixed directions and null ordering. Compare deep pages and indexed query plans on both engines.
+- [ ] **P2** Align [generated inserts](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php) with the existing PostgreSQL query executor's RETURNING support. Cover identity, sequences, explicit IDs, partitioned tables and zero returned rows. Preserve MySQL lastInsertId behavior and verify ID ranges.
+- [ ] **P2** Add optional cursor pagination alongside [the pager](../../src/Propel/Runtime/Util/PropelModelPager.php). Fetch one extra row, require deterministic ordering with a unique tie-breaker, and cover mixed directions and null ordering. Compare deep pages and indexed query plans on both engines.
 - [ ] **P2** Design typed, chunked bulk inserts and upserts with explicit conflict targets or supported unique-key semantics. Specify hooks, validation, pool invalidation, transaction ownership and per-driver limits. Require explicit conflict behavior for financial records.
-- [ ] **P2** Batch [PostgreSQL index lookups](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php#L596) and [MySQL column comments](../../src/Propel/Generator/Reverse/MysqlSchemaParser.php#L318). Combine MySQL primary and secondary index discovery. Measure catalog query counts. Round-trip expression, partial, included and ordered indexes where supported.
+- [ ] **P2** Batch [PostgreSQL index lookups](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php) and [MySQL column comments](../../src/Propel/Generator/Reverse/MysqlSchemaParser.php). Combine MySQL primary and secondary index discovery. Measure catalog query counts. Round-trip expression, partial, included and ordered indexes where supported.
 - [ ] **P1 for migration safety** Chipstars' `Generators/CallbackLoggingSchemaParser.php` restores timestamptz on selected tables and delegates MySQL parsing. Verify an empty second diff for timezone-aware columns, defaults, partitions, local unique indexes and partitionPkMode none. Retain the override until equivalent behavior is proven.
 - [ ] **P3** Inventory Oracle, SQL Server and legacy configuration dependencies before retiring unused platforms. Keep shared dialect abstractions and SQLite test coverage.
 
@@ -109,4 +107,4 @@ The [generated adder](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L5
 - [ ] Update [CI](../../.github/workflows/ci.yml) and the README for PHP 8.5 and projection branch pushes. Run agnostic, SQLite, PostgreSQL 18 and MySQL 8.0/8.4 jobs with compatible Symfony versions. Establish baseline results on the parent revision.
 - [ ] Rebuild fixtures after generator changes with the corresponding tests/bin/setup script. Lint every generated PHP file with error_reporting=-1. Run composer test:agnostic and XDEBUG_MODE=off composer test:sqlite, plus the relevant server suites on isolated databases.
 - [ ] Run composer stan, composer psalm, PHPCS and PHP-CS-Fixer dry-run on touched files per AGENTS.md. Require no new failures or diagnostics. Record before and after performance data separately from correctness results.
-- [ ] Repeat the Chipstars comparison whenever changing connections, statements, formatting, generated code or schema parsing. Keep changes to the fork and consumer in independently deployable commits.
+- [ ] Repeat Rivalix checks for each change and run the deferred Chipstars comparison at migration. Keep changes to the fork and consumer in independently deployable commits.

@@ -4,7 +4,9 @@ Use this with the [roadmap](propel-modernization.md). The roadmap records observ
 
 ## How to assign work
 
-Give the implementer one numbered task at a time. Start with 01 for the Chipstars upgrade. For a first standalone Propel fix, assign 05. Work on 02 and 03 in separate branches. Both need Chipstars coverage. Do 04 before 06, 05 before 06 and 07, 08 before 09, and 10 before changing schema parser behavior. Tasks 11–14 are separate improvements and do not have to ship with the dependency update.
+Updated 2026-12-20. Read the [current status](propel-modernization.md#implementation-status) before assigning work. **Start with 09** for the next Propel change. Task 10 starts with round-trip tests and task 14 can proceed independently. Tasks 11–13 remain optional. Use Rivalix as the active consumer and run tools from its brand root. Pin database tests to the local casino_test environment. Revisit 01 for Chipstars after its core migration.
+
+Tasks 02–08 below preserve the original acceptance cases for regression work. The original code locations, symptoms and proposed designs reflect the starting revision. Do not reapply those fixes or reintroduce the removed prepared-statement cache. The [benchmark notes](../Performance.md) describe the implemented algorithms, commands and remaining coverage limits.
 
 Suggested assignment text for a coding agent
 
@@ -43,7 +45,9 @@ Compare named failures and diagnostics with the starting revision. Require no ne
 
 ## 01. Verify the next Chipstars dependency update
 
-**Chipstars, verification only.** Recheck the version before comparing. The reviewed pin was 721aac6b9 and the candidate was baad6509d. The candidate changes StatementInterface::fetchColumn() and StatementWrapper::fetchColumn(). The cache and transaction failures in the probe below predate that change.
+**Deferred for Chipstars.**
+
+**Chipstars, verification only.** Recheck the version before comparing. The reviewed pin was 721aac6b9 and the candidate was baad6509d. The candidate changes StatementInterface::fetchColumn() and StatementWrapper::fetchColumn(). The cache and transaction failures in the probe below predate that change. These revisions describe the original comparison only.
 
 1. In two isolated Chipstars installations use the same root and core revisions, PHP version, configuration and committed models. Resolve the candidate only in the upgrade installation when authorized to update dependencies. For a source-only comparison, load the brand autoloader then set its Propel PSR-4 prefix to the candidate's absolute src/Propel directory before PHPUnit loads. Verify the actual source with reflection. A classmap may take precedence. Discard a run that resolves the wrong source.
 2. Run the [30-test selection](propel-modernization.md#release-checklist) on both versions. Compare failing method names and assertions. The two existing QueryModifierTest failures are dialect-sensitive. Add explicit backtick and double-quote cases to a separate Chipstars test change. Keep the default-dialect check meaningful.
@@ -133,6 +137,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 02. Fail safely on transaction loss
 
+**Implemented.**
+
 **Both.** Edit [ConnectionWrapper](../../src/Propel/Runtime/Connection/ConnectionWrapper.php), [TransactionTrait](../../src/Propel/Runtime/Connection/TransactionTrait.php) and their focused tests. Start with a new Runtime/Connection/ConnectionWrapperStateTest.php. Use PdoConnection with SQLite memory for real rollback and a controlled ConnectionInterface test double for failed operations. Existing TransactionTraitTest mocks must explicitly return true for successful boolean operations if the helper starts checking results.
 
 | Operation | Required outcome |
@@ -153,7 +159,9 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 03. Isolate cached statements
 
-**Both.** Read [prepare()](../../src/Propel/Runtime/Connection/ConnectionWrapper.php#L415), [StatementWrapper](../../src/Propel/Runtime/Connection/StatementWrapper.php), D/Extensions/CustomConnectionWrapper.php, CustomStatementWrapper.php and ManagesPreparedStatementCacheTrait.php. The custom prepare() bypasses the parent implementation. A shallow clone shares the PDO statement and its parameter bindings.
+**Implemented with independent handles.**
+
+**Both.** Read [prepare()](../../src/Propel/Runtime/Connection/ConnectionWrapper.php), [StatementWrapper](../../src/Propel/Runtime/Connection/StatementWrapper.php), D/Extensions/CustomConnectionWrapper.php, CustomStatementWrapper.php and ManagesPreparedStatementCacheTrait.php. The custom prepare() bypasses the parent implementation. A shallow clone shares the PDO statement and its parameter bindings.
 
 1. Add Runtime/Connection/PreparedStatementIsolationTest.php and corresponding CustomConnectionWrapperTest cases. Run with caching off and on. Warm the Chipstars cache through its configured threshold. Test the probe, then prepare A and B before executing either, bind 11 and 22 to the same placeholder, execute in reverse order and verify each value. Closing A must leave B usable.
 2. Establish the safe reference behavior by preparing a separate driver statement per caller. Cache only immutable preparation information until a safe reuse mechanism is proven. Bypass reuse for nonempty driver options and internal health checks. Never return the same live wrapper or clone a wrapper containing an active driver handle.
@@ -162,6 +170,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 5. Benchmark repeated identical reads and interleaved reads on each target driver. Record prepares, executions, memory and elapsed time. Only enable reuse after correctness tests pass. Avoid implementing two independent cache policies in the same patch.
 
 ## 04. Repair collection indexes
+
+**Implemented.**
 
 **Propel.** Edit [ObjectCollection](../../src/Propel/Runtime/Collection/ObjectCollection.php) and add a focused agnostic test using ordinary objects and a small typed test record with a mutable hashCode(). Keep the existing database-backed ObjectCollectionTest cases for implicit identity repair.
 
@@ -174,6 +184,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 05. Reset formatter state per execution
 
+**Implemented.**
+
 **Propel first.** Edit [ObjectFormatter](../../src/Propel/Runtime/Formatter/ObjectFormatter.php). Extend Runtime/Formatter/ObjectFormatterWithTest.php using the existing database fixture and connection.
 
 1. Select one known book with two reviews. Create a single BookQuery with joinWith('Book.Review') and keepQuery(false). Execute twice, compare root keys, child keys and counts. Repeat with keepQuery(true) and pooling enabled and disabled. Restore the original pooling state in finally.
@@ -185,15 +197,19 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 06. Remove quadratic relationship scans
 
+**Implemented for standard fresh relations and ordinary collections.**
+
 **Propel, after 04 and 05.** Split into a benchmark, a narrow optimization and a separate diff change. Do not change global contains() semantics.
 
 1. Use the [recorded benchmark](propel-modernization.md#baseline). Create rows before timing, disable Xdebug, warm the autoloader and time only find() with hrtime(true). Use 250, 500, 1000 and 2000 persisted children. Run at least five measured samples per size and report the median, peak memory and returned child counts. Repeat with pooling on, clearing pools between independent trials. Also instrument a test collection that counts getHashCode() calls. The current failed lookup walks every prior entry. Doubling fan-out should take approximately twice the work. Use a proposed ceiling of 2.5 times the hash calls from 500 to 1000 for the optimized fixture, without a wall-clock assertion in PHPUnit.
-2. Trace [ObjectBuilder::addRefFKAdd()](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L5185), ModelWith::init(), ObjectFormatter::getAllObjectsFromRow() and generated Book::doAddReview(). The public adder checks contains(), maintains scheduled deletions and calls doAddReview(), which appends and sets the back-reference. A formatter seen-set alone still leaves a linear miss inside the public adder.
+2. Trace [ObjectBuilder::addRefFKAdd()](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php), ModelWith::init(), ObjectFormatter::getAllObjectsFromRow() and generated Book::doAddReview(). The public adder checks contains(), maintains scheduled deletions and calls doAddReview(), which appends and sets the back-reference. A formatter seen-set alone still leaves a linear miss inside the public adder.
 3. First optimize only a new, empty, formatter-owned one-to-many collection populated with persisted children of stable identity. One design is a generated optional hydration adder paired with a runtime capability check. Preserve the existing public adder and doAdd method. Share generated initialization, attachment and deletion bookkeeping so they cannot drift. A runtime call to an optional generated method must guard it and fall back to the existing public adder. Any generated call to an indexed helper must also work on the oldest supported runtime. Keep eligible identities in a per-result map keyed by parent instance, relation and child identity. Do not store mutable process-wide flags.
 4. Require concrete proof of eligibility before bypassing a public adder. A fresh query can return a pooled parent with an existing collection. Fall back for prepopulated or externally mutated collections, overridden adders, scheduled removals, unsaved keys, custom collection semantics and unrecognized generated versions. When eligibility cannot be established, use the public path. Test recursion through setBook(), repeated child rows, sibling joins, left joins without children, composite keys, partial flags, custom adders and no additional SELECTs. Verify an old model still runs unchanged. Report the measured gain only for eligible paths.
 5. For diff(), specialize ordinary object collections only. Build temporary right-hand membership sets once for live instance IDs and current record hashes. Iterate the left in order, preserving multiplicity, model and formatter metadata using the current clone-and-clear behavior. Fall back to the original comparison for custom contains(), tuple collections and scalar values. Compare with the old algorithm on overlapping, disjoint, duplicate, unsaved and mutated inputs. Measure both work and memory.
 
 ## 07. Reduce projection hydration cost
+
+**Implemented with a scalar fast path and full hydration fallback.**
 
 **Propel, after 05.** Begin with [ActiveRecordHydrationTrait](../../src/Propel/Runtime/ActiveRecord/ActiveRecordHydrationTrait.php), [ProjectionObjectFormatter](../../src/Propel/Runtime/Formatter/ProjectionObjectFormatter.php) and ObjectBuilder::addHydrateBody(). Extend Runtime/ActiveQuery/ModelCriteriaSelectTest.php and Generator/Builder/Om/GeneratedObjectLazyLoadTest.php.
 
@@ -203,6 +219,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 4. Compare loaded names and values, explicit null, unloaded getter exceptions, new/modified flags, write guards, lifecycle hooks and instance-pool isolation. Read [Projection.md](../Projection.md) for existing restrictions. A model missing HYDRATE_COLUMN_NAMES must keep the documented regeneration error. Ship the fast path only if measured savings justify both paths.
 
 ## 08. Stop JSON corruption
+
+**Implemented in Propel and verified on Rivalix log models.**
 
 **Propel then Chipstars.** Edit ObjectBuilder::addJsonMutator(), addJsonAccessorBody() and addJsonAccessorComment(). Extend [GeneratedObjectJsonColumnTypeTest](../../tests/Propel/Tests/Generator/Builder/Om/GeneratedObjectJsonColumnTypeTest.php). Use its public test subclass to inspect raw storage.
 
@@ -226,14 +244,14 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 **Propel with Chipstars verification.** Keep correctness and query reduction in separate commits. Start with Generator/Reverse/PgsqlSchemaParserTest.php, MysqlSchemaParserTest.php and the matching platform migration tests.
 
 1. On a disposable PostgreSQL 18 database create representative tables with timestamp and timestamptz, precision and defaults, a partitioned parent, local unique indexes and a partitionPkMode none fixture. Compare reverse-engineered logical and SQL types against the declared schema. Generate a second diff after applying the intended schema once. It must contain no changes. Never apply a proposed destructive diff to application data.
-2. In [PgsqlSchemaParser::addColumns()](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php#L237) preserve the timestamp family and actual SQL type separately, following the existing native-type handling. Verify the comparator treats equivalent spellings consistently and detects real timezone changes. Keep D/Generators/CallbackLoggingSchemaParser.php until the pin and candidate both round-trip affected tables. Its MySQL delegation must keep working. Preserve protected override signatures.
+2. In [PgsqlSchemaParser::addColumns()](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php) preserve the timestamp family and actual SQL type separately, following the existing native-type handling. Verify the comparator treats equivalent spellings consistently and detects real timezone changes. Keep D/Generators/CallbackLoggingSchemaParser.php until the pin and candidate both round-trip affected tables. Its MySQL delegation must keep working. Preserve protected override signatures.
 3. For addIndexes() load ordered index metadata in one query per table. Join pg_index to pg_class and pg_am. Expand indkey with ordinality and join pg_attribute by table OID and attribute number. Pair indclass by position, account for vector lower bounds and retain nondefault operator classes. Separate included attributes using indnkeyatts. An attribute number of zero requires expression handling. Preserve predicates and sort order. If a form cannot be represented, report it explicitly and prevent a lossy migration. Use the same attribute map for primary keys or one ordered primary-key query.
 4. For MySQL collect column comments alongside columns using SHOW FULL COLUMNS or a single parameterized metadata query. Read SHOW INDEX once per table, group by Key_name and order by Seq_in_index. Route PRIMARY to primary-key metadata and preserve prefix lengths, uniqueness and supported vendor fields. Verify exact table-name matching with underscores in names. Keep parser state scoped to a single parse.
 5. Instrument statement execution. At fixed table count, doubling columns and index parts must not double catalog queries. Compare defaults, comments, foreign keys, index metadata and second diffs against the baseline. Run both driver suites.
 
 ## 11. Retrieve PostgreSQL generated IDs directly
 
-**Propel generator.** Compare [ObjectBuilder::addDoInsertBodyRaw()](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php#L7275) with Runtime/ActiveQuery/SqlBuilder/InsertQuerySqlBuilder.php and QueryExecutor/InsertQueryExecutor.php. Keep the existing runtime path intact.
+**Propel generator.** Compare [ObjectBuilder::addDoInsertBodyRaw()](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php) with Runtime/ActiveQuery/SqlBuilder/InsertQuerySqlBuilder.php and QueryExecutor/InsertQueryExecutor.php. Keep the existing runtime path intact.
 
 1. Write generated-SQL and execution tests first. Cover one auto-generated integer key, identity and sequence-backed tables, allowed explicit ID, no generated key, partition routing and an insert with no values. Keep composite and unusual key paths unchanged until covered.
 2. Determine eligibility before emitting SQL. At generation time use the PostgreSQL platform and quote the column with the existing platform helper. Append RETURNING only to the appropriate insert. Generate SQL using existing APIs available on the oldest runtime. Preserve explicit-ID checks, placeholder order, logging and transaction ownership.
@@ -267,6 +285,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 3. Before deleting platforms inventory adapter registration, generator config, schema types, command options, tests and consumers. Deliver an impact list first. Remove only confirmed unused backends in separate reviewed changes. Retain SQLite development support. Do not delete shared dialect logic or compatibility tests to obtain a passing build.
 
 ## Compatibility matrix and handoff
+
+The table describes release gates. The [verification record](propel-modernization.md#verification-record) identifies the checks already run and their limits.
 
 | Models | Runtime | Required evidence |
 | --- | --- | --- |

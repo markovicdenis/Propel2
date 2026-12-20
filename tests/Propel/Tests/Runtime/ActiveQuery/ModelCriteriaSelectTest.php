@@ -8,18 +8,21 @@
 
 namespace Propel\Tests\Runtime\ActiveQuery;
 
+use PHPUnit\Framework\Attributes\Group;
 use Propel\Runtime\ActiveQuery\ModelCriteria;
+use Propel\Runtime\ActiveRecord\ProjectionPlan;
 use Propel\Runtime\Collection\Collection;
+use Propel\Runtime\DataFetcher\ArrayDataFetcher;
 use Propel\Runtime\Exception\PropelException;
 use Propel\Runtime\Formatter\OnDemandFormatter;
 use Propel\Runtime\Formatter\ProjectionObjectFormatter;
+use Propel\Runtime\Map\TableMap;
 use Propel\Tests\Bookstore\Book;
 use Propel\Tests\Bookstore\BookQuery;
 use Propel\Tests\Bookstore\Map\AuthorTableMap;
 use Propel\Tests\Bookstore\Map\BookTableMap;
 use Propel\Tests\Helpers\Bookstore\BookstoreDataPopulator;
 use Propel\Tests\Helpers\Bookstore\BookstoreTestBase;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Test class for ModelCriteria select() method.
@@ -29,6 +32,72 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('database')]
 class ModelCriteriaSelectTest extends BookstoreTestBase
 {
+    /**
+     * @return void
+     */
+    public function testProjectionPlanRespectsColumnOrderNullsAndFormatterReuse(): void
+    {
+        $fetcher = new ArrayDataFetcher([]);
+        $fetcher->setIndexType(TableMap::TYPE_NUM);
+        $formatter = new ProjectionObjectFormatter(BookQuery::create(), $fetcher);
+        $columns = ['Price', 'Id', 'Title'];
+        $formatter->setProjectionColumns($columns);
+        self::assertTrue((new ProjectionPlan(Book::class, $columns, TableMap::TYPE_NUM))->compact);
+
+        $book = $formatter->getAllObjectsFromRow([null, '4', 'first']);
+        self::assertInstanceOf(Book::class, $book);
+        self::assertSame($columns, $book->getLoadedColumns());
+        self::assertNull($book->getPrice());
+        self::assertSame(4, $book->getId());
+        self::assertFalse($book->isNew());
+        self::assertFalse($book->isModified());
+        $next = $formatter->getAllObjectsFromRow(['2.5', '7', 'second']);
+        self::assertInstanceOf(Book::class, $next);
+        self::assertSame(2.5, $next->getPrice());
+        self::assertSame('first', $book->getTitle());
+
+        $formatter->setProjectionColumns(['Id', 'Title']);
+        $next = $formatter->getAllObjectsFromRow(['8', 'third']);
+        self::assertInstanceOf(Book::class, $next);
+        self::assertFalse($next->isColumnLoaded('Price'));
+        $fetcher->setIndexType(TableMap::TYPE_FIELDNAME);
+        $next = $formatter->getAllObjectsFromRow(['title' => 'fourth', 'id' => '9']);
+        self::assertInstanceOf(Book::class, $next);
+        self::assertSame('fourth', $next->getTitle());
+        self::assertSame(9, $next->getId());
+
+        $this->expectException(PropelException::class);
+        $this->expectExceptionMessage('missing column "Title"');
+        $formatter->getAllObjectsFromRow(['id' => 10]);
+    }
+
+    /**
+     * @return void
+     */
+    public function testProjectionPreservesAnOverriddenHydrateMethod(): void
+    {
+        $book = new class () extends Book {
+            public int $calls = 0;
+
+            /**
+             * @param array<int|string, mixed> $row
+             *
+             * @return int
+             */
+            #[\Override]
+            public function hydrate(array $row, int $startcol = 0, bool $rehydrate = false, string $indexType = TableMap::TYPE_NUM): int
+            {
+                ++$this->calls;
+
+                return parent::hydrate($row, $startcol, $rehydrate, $indexType);
+            }
+        };
+        $book->hydrateProjection(['title', '7'], ['Title', 'Id']);
+        self::assertSame(1, $book->calls);
+        self::assertSame('title', $book->getTitle());
+        self::assertSame(7, $book->getId());
+    }
+
     /**
      * @return void
      */
