@@ -4,23 +4,27 @@ Updated 2026-12-20. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Keep SQLite 
 
 ## Implementation status
 
-The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `339d4236f` and Rivalix core `feature/welcome-bonus` at `19bbbaa40`. The Rivalix working lock pins Propel `dev-modernization` at `af16d675e`. No dependency update, consumer-wide regeneration or deployment is included.
+The [implementation guide](propel-implementation-guide.md) uses the task numbers below. Propel `modernization` is at `c965b35ea` and pushed. Rivalix `feature/welcome-bonus` (`13751c2`, core `19bbbaa40`) carries the consumer side: its lock pins Propel `dev-modernization` at `af16d675e`, its models are regenerated with `339d4236f`, and both connection managers send PostgreSQL queries in one round trip. Rivalix production (`main`) still runs `dev-projection` at `721aac6b9`, so merging the branch is the first production rollout of tasks 02 to 08 and 11. Nothing is deployed yet and Chipstars is untouched.
 
-| Task | State | Remaining work |
-| --- | --- | --- |
-| 01 Consumer upgrade | Partial | Finish the consumer matrix, including Chipstars after the shared core migration |
-| 02 Transaction loss | Implemented | Repeat worker and driver checks at rollout |
-| 03 Statement isolation | Implemented | Measure MySQL separately and monitor production latency |
-| 04 Collection indexes | Implemented | Keep mutable-key and randomized tests |
-| 05 Formatter state | Implemented | Preserve custom formatter contracts |
-| 06 Relationship joins and diff | Implemented for eligible paths | Verify regenerated consumer models and broader join shapes |
-| 07 Projection hydration | Implemented for eligible paths | Verify full regeneration and additional mixed selections |
-| 08 JSON integrity | Implemented in Propel and checked on Rivalix log models | Verify remaining consumers on regeneration |
-| 09 Accurate native types | **Next** | Start with INTEGER, VARCHAR and BOOLEAN |
-| 10 Schema safety and introspection | Open | Prove empty second diffs before batching catalog queries |
-| 11 PostgreSQL generated IDs | Implemented for eligible integer keys | Verify regenerated consumer models and MySQL regression suite |
-| 12–13 Cursor pagination, bulk writes | Open | Independent improvements |
-| 14 CI and platform cleanup | Open | PHP 8.5 and target driver jobs can proceed independently |
+Benefit estimates apply to the **remaining work** for Rivalix, including correctness, release safety and performance. See [performance measurements](../Performance.md) for timings on implemented paths.
+
+| Task | State | Remaining work | Expected benefit for Rivalix |
+| --- | --- | --- | --- |
+| 01 Consumer upgrade | Done on Rivalix `feature/welcome-bonus`, not deployed | Move the Rivalix lock from `af16d675e` to `c965b35ea`, the revision its regenerated models were checked with, then soak on beta. Check Chipstars after its core migration | Very high — makes the latest fixes available to Rivalix and catches incompatibilities before deployment. |
+| 02 Transaction loss | Implemented | Repeat worker and driver checks at rollout | High — checks that pooled workers discard failed transactions before processing another wallet operation. |
+| 03 Statement isolation | Implemented | Measure MySQL separately and monitor production latency | High — verifies overlapping reads stay independent and detects latency regressions under load. |
+| 04 Collection indexes | Implemented | Keep mutable-key and randomized tests | Low — the indexes are in place. Continued tests mainly guard against stale keys. |
+| 05 Formatter state | Implemented | Preserve custom formatter contracts | Medium — protects custom formatters against stale results when workers reuse them. |
+| 06 Relationship joins and diff | Implemented for eligible paths, Rivalix models regenerated and checked | Verify broader join shapes | High — verifies that generated transaction and log collections avoid repeated scans on large joins. |
+| 07 Projection hydration | Implemented for eligible paths, Rivalix models regenerated and checked | Verify additional mixed selections | High — confirms narrow User and GraphQL reads can skip full hydration without losing model behavior. |
+| 08 JSON integrity | Implemented in Propel and checked on Rivalix log models | Verify remaining consumers on regeneration | High — catches silent changes to stored JSON when other models are regenerated. |
+| 09 Generated native types | **Next** | Start with INTEGER, VARCHAR and BOOLEAN | Very high — catches invalid values across generated models and makes getter and setter contracts reliable. |
+| 09 Query parameter types | Open | Define binding shapes and verify custom executors | Medium — catches malformed bindings and parameter ordering mistakes in custom SQL executors. |
+| 10 Schema safety and introspection | Open | Prove empty second diffs before batching catalog queries | Medium — reduces migration noise and catalog queries during schema work. |
+| 11 PostgreSQL generated IDs | Implemented for eligible integer keys, 72 Rivalix models regenerated and checked | Run the PostgreSQL and MySQL driver suites | High — verifies generated IDs on partitioned inserts and protects MySQL compatibility. |
+| 12 Cursor pagination | Open | Test stable ordering and compare indexed deep pages | Medium — speeds up deep transaction history and admin pages that adopt cursor navigation. |
+| 13 Bulk writes | Open | Start with chunked inserts, then add explicit conflict handling | High — reduces database round trips in statistics, indexing and import jobs that can batch writes. |
+| 14 CI and platform cleanup | Open | PHP 8.5 and target driver jobs can proceed independently | High — catches SQL dialect and generated code regressions before a release. |
 
 ### Callback profiling and lightweight reads
 
@@ -29,7 +33,7 @@ The [implementation guide](propel-implementation-guide.md) uses the task numbers
 - [x] Add [single-row and typed scalar reads](../Projection.md#fetch-one-value-or-row) with strict conversion, existing query hooks and guaranteed cursor cleanup.
 - [ ] Adopt the new reads selectively in Rivalix after measuring the full callback path. Preserve transaction connections and locks. Defer conflict-aware writes until duplicate and rollback semantics are proven under concurrency.
 
-### Profiling and typed read verification against `339d4236f`
+### Profiling and typed read verification against `339d4236f` (committed as `c965b35ea`)
 
 - Both isolated builds had the same failing test names. Agnostic grew from 2,867 to 2,888 tests with 14 errors and 39 failures. SQLite stayed at 1,315 tests with 16 errors and 98 failures. Five profiling tests and 16 typed fetch tests passed with 96 assertions. PHPStan and Psalm passed without baseline changes.
 - PostgreSQL 18.6 checks against temporary tables in casino_test used Rivalix UserQuery, CasinoPromotionQuery and CustomConnectionWrapper. Seven executions verified integers, strings, false, a high-precision decimal, ordered fields, SQL NULL and absent rows. No consumer query was migrated. MySQL driver coverage remains open.
@@ -99,7 +103,8 @@ php -dxdebug.mode=off vendor/bin/phpunit --do-not-record-test-run-history \
 - [x] Measure Rivalix User projections, unpooled Transaction joins, SQL generation and repeated parameter binding. Support typed collections with standard membership and preserve custom fetch timestamps.
 - [x] Skip unnecessary SQL scanning and reuse consecutive column metadata within one binding call.
 - [ ] Measure composite and sibling joins and many parents. Include production-shaped result sizes and payload bytes before extrapolating these gains.
-- [ ] Regenerate consumer models in isolation and compare custom builders and SQL before shipping the generated helpers. Existing models continue to use compatible fallbacks.
+- [x] Regenerate the Rivalix models with `339d4236f`: 72 insert with RETURNING, 106 get `hydrateProjectedSubset()` and three `hydrateProjectedScalars()`. The full suite fails the same 570 tests as before and PHPStan reports nothing new.
+- [ ] Regenerate the Chipstars models in isolation and compare its custom builders and SQL at its migration. Existing models continue to use compatible fallbacks.
 
 ## 3. Type safety and generator compatibility
 
