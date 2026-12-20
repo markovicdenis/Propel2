@@ -19,20 +19,16 @@ use Propel\Runtime\Connection\ConnectionInterface;
 use Propel\Runtime\Connection\StatementInterface;
 use Propel\Runtime\Exception\InvalidArgumentException;
 use Propel\Runtime\Map\ColumnMap;
-use Propel\Runtime\Map\DatabaseMap;
 use Propel\Runtime\Propel;
 use PDOStatement;
 use RuntimeException;
 
 use function array_map;
-use function array_pad;
 use function array_search;
 use function array_unique;
-use function explode;
 use function implode;
 use function in_array;
 use function sprintf;
-use function strrpos;
 use function strtr;
 use function substr;
 use function is_array;
@@ -340,99 +336,15 @@ class PgsqlAdapter extends PdoAdapter implements SqlAdapterInterface
     }
 
     /**
-     * Builds the SELECT part of a SQL statement based on a Criteria
-     * taking into account select columns and 'as' columns (i.e. columns aliases)
-     *
-     * @param \Propel\Runtime\ActiveQuery\Criteria $criteria
-     * @param array $fromClause
-     * @param bool $aliasAll
+     * PostgreSQL casts belong in SQL, while metadata lookup needs the bare column name.
      *
      * @return string
      */
-    public function createSelectSqlPart(Criteria $criteria, array &$fromClause, bool $aliasAll = false): string
+    protected function bindingColumnName(string $column): string
     {
-        $selectClause = [];
+        $cast = strpos($column, '::');
 
-        if ($aliasAll) {
-            $this->turnSelectColumnsToAliases($criteria);
-            // no select columns after that, they are all aliases
-        } else {
-            foreach ($criteria->getSelectColumns() as $columnName) {
-                // expect every column to be of "table.column" formation
-                // it could be a function:  e.g. MAX(books.price)
-                $columnName = $this->resolveAggregateSelectSql($columnName, $criteria, $this);
-                $selectClause[] = $columnName; // the full column name: e.g. MAX(books.price)
-
-                $parenPos = strrpos($columnName, '(');
-                $dotPos = strrpos($columnName, '.', $parenPos !== false ? $parenPos : 0);
-
-                if ($dotPos === false) {
-                    continue;
-                }
-
-                if ($parenPos === false) { // table.column
-                    $tableName = substr($columnName, 0, $dotPos);
-                } else { // FUNC(table.column)
-                    // functions may contain qualifiers so only take the last
-                    // word as the table name.
-                    // COUNT(DISTINCT books.price)
-                    $tableName = substr($columnName, $parenPos + 1, $dotPos - ($parenPos + 1));
-                    $lastSpace = strrpos($tableName, ' ');
-                    if ($lastSpace !== false) { // COUNT(DISTINCT books.price)
-                        $tableName = substr($tableName, $lastSpace + 1);
-                        $quoteIdentifier = $this->getQuoteCharacter();
-                        $tableName = str_replace($quoteIdentifier, '', $tableName);
-                    }
-                }
-                // resolve table alias
-                $sourceTableName = $criteria->getTableForAlias($tableName);
-                $fromClause[] = ($sourceTableName) ? $sourceTableName . ' ' . $tableName : $tableName;
-            }
-        }
-
-        // set the aliases
-        foreach ($criteria->getAsColumns() as $alias => $col) {
-            $selectClause[] = $col . ' AS ' . $this->quoteIdentifier($alias);
-        }
-
-        $selectModifiers = $criteria->getSelectModifiers();
-        $queryComment = $criteria->getComment();
-
-        // Build the SQL from the arrays we compiled
-        $sql = 'SELECT '
-            . ($queryComment ? '/* ' . $queryComment . ' */ ' : '')
-            . ($selectModifiers ? (implode(' ', $selectModifiers) . ' ') : '')
-            . implode(', ', $selectClause);
-
-        return $sql;
-    }
-
-    /**
-     * HACK: Adapted bidnValues to support casting for Postgres
-     */
-    public function bindValues(StatementInterface $stmt, array $params, DatabaseMap $dbMap): void
-    {
-        $position = 0;
-        foreach ($params as $param) {
-            $position++;
-            $parameter = ':p' . $position;
-            $value = $param['value'];
-            if ($value === null) {
-                $stmt->bindValue($parameter, null, PDO::PARAM_NULL);
-
-                continue;
-            }
-            $tableName = $param['table'] ?? null;
-            if ($tableName === null) {
-                $type = $param['type'] ?? PDO::PARAM_STR;
-                $stmt->bindValue($parameter, $value, $type);
-
-                continue;
-            }
-            [$columnName, $cast] = array_pad(explode('::', $param['column'] ?? ''), 2, null);
-            $cMap = $dbMap->getTable($tableName)->getColumn($columnName);
-            $this->bindValue($stmt, $parameter, $value, $cMap, $position);
-        }
+        return $cast === false ? $column : substr($column, 0, $cast);
     }
 
     /**

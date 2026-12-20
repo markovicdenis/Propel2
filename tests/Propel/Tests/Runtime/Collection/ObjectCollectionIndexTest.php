@@ -14,6 +14,7 @@ use Propel\Runtime\Formatter\ObjectFormatter;
 use Propel\Tests\TestCase;
 use Random\Engine\Xoshiro256StarStar;
 use Random\Randomizer;
+use WeakMap;
 
 use function array_key_last;
 use function array_keys;
@@ -30,6 +31,34 @@ use function is_object;
  */
 class ObjectCollectionIndexTest extends TestCase
 {
+    /**
+     * @return void
+     */
+    public function testHydrationTrustsOnlyCollectionsWithStandardIdentityChecks(): void
+    {
+        $owned = new WeakMap();
+        $row = new MutableKeyRecord('a');
+        $typed = new class () extends ObjectCollection {
+        };
+        self::assertTrue($typed->canAppendHydrated($row, true, $owned));
+        $typed->append($row);
+        self::assertFalse($typed->canAppendHydrated(new MutableKeyRecord('a'), false, $owned));
+        self::assertFalse($typed->canAppendHydrated(new MutableKeyRecord('b'), false, new WeakMap()));
+        $typed->markRecordIndexDirty();
+        self::assertFalse($typed->canAppendHydrated(new MutableKeyRecord('b'), false, $owned));
+
+        $custom = new class () extends ObjectCollection {
+            /**
+             * @return bool
+             */
+            public function contains(mixed $element): bool
+            {
+                return true;
+            }
+        };
+        self::assertFalse($custom->canAppendHydrated($row, true, $owned));
+    }
+
     /**
      * @return void
      */

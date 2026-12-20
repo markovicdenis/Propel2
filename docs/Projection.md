@@ -14,7 +14,9 @@ The table map must define `HYDRATE_COLUMN_NAMES` in normal hydration order. Rege
 
 ProjectionObjectFormatter compiles a column mapping once per result. Changing the selected columns, class, index type or data fetcher rebuilds the plan. Every row must contain the selected keys, including those whose value is SQL NULL.
 
-Regenerating eligible scalar models adds a compact numeric-row hydrator. It uses the same conversion expressions as full hydration and resets omitted properties, modification state and new-object state. Lazy columns, unsupported conversions, inheritance, post-hydration behavior, associative rows and overridden hydration methods retain the full-row path. The optimized path does not change write protection or instance pooling.
+Regenerated models can hydrate numeric projections directly when all selected columns have supported scalar conversions. A mixed model can project an ID and a name even if it also has timestamps. Selecting an unsupported position uses full hydration. Lazy columns remain unavailable for projection. Associative rows, inheritance, post-hydration behavior and incompatible overrides keep their existing paths. Both paths reset omitted properties and preserve write protection.
+
+The generator uses a separate `hydrateProjectedSubset()` method for mixed models so older runtimes safely ignore it. A class overriding `hydrate()` must explicitly implement its equivalent initialization in a non-private `beforeCompactProjectionHydration(): void` on that same class to opt in. Rivalix uses this hook to record the fetch time. Keep full hydration if custom logic needs the full row.
 
 [Performance measurements and commands](Performance.md)
 

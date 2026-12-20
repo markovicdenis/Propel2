@@ -102,11 +102,34 @@ final readonly class ProjectionPlan
      */
     private function supportsCompactHydration(): bool
     {
-        if (!method_exists($this->model, 'hydrateProjectedScalars')) {
+        $model = $this->model;
+        $method = 'hydrateProjectedScalars';
+        if (method_exists($model, 'hydrateProjectedSubset')) {
+            if (!defined($model . '::FULL_HYDRATION_POSITIONS') || !is_array($model::FULL_HYDRATION_POSITIONS)) {
+                return false;
+            }
+            foreach ($model::FULL_HYDRATION_POSITIONS as $position) {
+                if (isset($this->keys[$position])) {
+                    return false;
+                }
+            }
+            $method = 'hydrateProjectedSubset';
+        } elseif (!method_exists($model, $method)) {
             return false;
         }
-        $base = (new ReflectionMethod($this->model, 'hydrateProjectedScalars'))->getDeclaringClass()->name;
-        foreach (['hydrate', 'resolveFromRow', 'getRowValue'] as $method) {
+        $base = (new ReflectionMethod($model, $method))->getDeclaringClass()->name;
+        $hydrate = (new ReflectionMethod($model, 'hydrate'))->getDeclaringClass()->name;
+        if ($hydrate !== $base) {
+            // An overridden hydrate() must explicitly provide its equivalent compact hook.
+            if (!method_exists($model, 'beforeCompactProjectionHydration')) {
+                return false;
+            }
+            $hook = new ReflectionMethod($model, 'beforeCompactProjectionHydration');
+            if ($hook->isPrivate() || $hook->getDeclaringClass()->name !== $hydrate) {
+                return false;
+            }
+        }
+        foreach (['resolveFromRow', 'getRowValue'] as $method) {
             if ((new ReflectionMethod($this->model, $method))->getDeclaringClass()->name !== $base) {
                 return false;
             }

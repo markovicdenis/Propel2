@@ -20,6 +20,7 @@ use Propel\Runtime\Map\RelationMap;
 use Propel\Runtime\Map\TableMap;
 use Propel\Runtime\Propel;
 use NoDiscard;
+use ReflectionMethod;
 use WeakMap;
 use Override;
 
@@ -552,6 +553,37 @@ class ObjectCollection extends Collection
     }
 
     /**
+     * Typed collections can maintain secondary indexes in append() while inheriting the standard identity comparisons.
+     *
+     * @return bool
+     */
+    private function usesStandardMembership(): bool
+    {
+        if (static::class === self::class) {
+            return true;
+        }
+        $methods = [
+            'contains',
+            'containsInstance',
+            'containsSameRecord',
+            'containsSameRecordIndexed',
+            'indexOfInstance',
+            'indexOfSameRecord',
+            'indexOfSameRecordIndexed',
+            'getHashCode',
+            'findIndexedSameRecordPosition',
+            'repairSameRecordPosition',
+        ];
+        foreach ($methods as $method) {
+            if ((new ReflectionMethod($this, $method))->getDeclaringClass()->name !== self::class) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Only the formatter that initialized an empty relation can trust an indexed miss. Abandon the shortcut on a change outside its expected append sequence.
      *
      * @internal
@@ -562,14 +594,14 @@ class ObjectCollection extends Collection
      */
     public function canAppendHydrated(object $record, bool $fresh, WeakMap $owned): bool
     {
-        if (static::class !== self::class || $this->recordIndexDirty) {
+        if ($this->recordIndexDirty) {
             return false;
         }
         $count = count($this->data);
-        if ($fresh && $count === 0) {
+        if ($fresh && $count === 0 && $this->usesStandardMembership()) {
             $owned[$this] = 0;
         }
-        if (($owned[$this] ?? null) !== $count) {
+        if (($owned[$this] ?? null) !== $count || count($this->instanceIndex) !== $count || count($this->index) !== $count) {
             unset($owned[$this]);
 
             return false;

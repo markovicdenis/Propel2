@@ -407,7 +407,7 @@ class ObjectBuilderTest extends TestCase
     /**
      * @return void
      */
-    public function testDoInsertUsesLastInsertIdForPostgresAutoIncrementPrimaryKey()
+    public function testDoInsertReturnsPostgresAutoIncrementPrimaryKey()
     {
         $table = new Table('Foo');
         $table->setIdMethod(IdMethod::NATIVE);
@@ -428,14 +428,16 @@ class ObjectBuilderTest extends TestCase
         $script = $builder->addDoInsertToScript();
 
         $this->assertStringNotContainsString("SELECT nextval('Foo_id_seq')", $script);
-        $this->assertStringContainsString("\$pk = \$con->lastInsertId('Foo_id_seq');", $script);
-        $this->assertStringContainsString('$this->setId((int) $pk);', $script);
+        $this->assertStringContainsString('RETURNING id', $script);
+        $this->assertStringNotContainsString('lastInsertId', $script);
+        $this->assertStringContainsString('$stmt->fetch(PDO::FETCH_NUM)', $script);
+        $this->assertStringContainsString('$stmt->closeCursor()', $script);
     }
 
     /**
      * @return void
      */
-    public function testDoInsertUsesConfiguredPostgresSequenceAfterInsert()
+    public function testDoInsertReturnsDefaultRowWithCustomPostgresSequence()
     {
         $table = new Table('Foo');
         $table->setIdMethod(IdMethod::NATIVE);
@@ -453,7 +455,46 @@ class ObjectBuilderTest extends TestCase
         $script = $builder->addDoInsertToScript();
 
         $this->assertStringNotContainsString("SELECT nextval('my_custom_sequence_name')", $script);
-        $this->assertStringContainsString("\$pk = \$con->lastInsertId('my_custom_sequence_name');", $script);
+        $this->assertStringContainsString('DEFAULT VALUES RETURNING id', $script);
+        $this->assertStringNotContainsString('lastInsertId', $script);
+    }
+
+    /**
+     * A required object column is bound on every insert, so an empty-bindings branch would be dead code that PHPStan reports in the generated model.
+     *
+     * @return void
+     */
+    public function testDoInsertSkipsDefaultValuesWhenAColumnIsAlwaysBound(): void
+    {
+        $database = new Database('foo', new PgsqlPlatform());
+        $table = new Table('Foo');
+        $database->addTable($table);
+        $table->setIdMethod(IdMethod::NATIVE);
+
+        $id = new Column('id');
+        $id->setDomain(new Domain('INTEGER'));
+        $id->setPrimaryKey(true);
+        $id->setAutoIncrement(true);
+        $table->addColumn($id);
+
+        // A required column with an object phpType is bound on every insert, so the column list is never empty.
+        $details = new Column('details');
+        $table->addColumn($details);
+        $details->loadMapping([
+            'name' => 'details',
+            'type' => 'VARCHAR',
+            'phpType' => '\\ArrayObject',
+            'required' => 'true',
+        ]);
+
+        $builder = new TestableObjectBuilder($table);
+        $builder->setPlatform(new PgsqlPlatform());
+
+        $script = $builder->addDoInsertToScript();
+
+        $this->assertStringContainsString('RETURNING id', $script);
+        $this->assertStringNotContainsString('DEFAULT VALUES', $script);
+        $this->assertStringNotContainsString('$columnBindings === []', $script);
     }
 
     /**

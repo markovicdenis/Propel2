@@ -76,10 +76,4 @@
       <code><![CDATA[$arr]]></code>
     </ParamNameMismatch>
   </file>
-  <file src="src/Propel/Runtime/Formatter/ObjectFormatter.php">
-    <UndefinedMethod>
-      <code><![CDATA[populateObject]]></code>
-      <code><![CDATA[populateObject]]></code>
-    </UndefinedMethod>
-  </file>
 </files>

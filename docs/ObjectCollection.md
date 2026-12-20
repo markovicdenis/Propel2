@@ -245,7 +245,7 @@ if ($jobs->removeObjectFast($job2)) {
 
 ## Joined hydration and differences
 
-The standard ObjectFormatter can use the generated `add…FromHydration()` helper on a freshly initialized, ordinary ObjectCollection. It tracks expected collection sizes in a WeakMap scoped to one result. New, modified or keyless children, pending deletions, custom adders, pre-existing collections and older models use the public path. Indexed hits still go through the public adder. A trusted miss uses the same generated doAdd method, including the back-reference.
+The standard ObjectFormatter can use the generated `add…FromHydration()` helper on a freshly initialized ObjectCollection. Typed subclasses that retain standard membership and identity lookups can participate. Their own append logic still runs. Custom membership or inconsistent index sizes disable the shortcut. It tracks expected collection sizes in a WeakMap scoped to one result. New, modified or keyless children, pending deletions, custom adders, pre-existing collections and older models use the public path. Indexed hits still go through the public adder. A trusted miss uses the same generated doAdd method, including the back-reference.
 
 An ordinary public `contains()` miss may still scan every record to recover a changed identity. Do not use the hydration shortcut to add application objects. Mark the record index dirty after externally changing identity fields.
 

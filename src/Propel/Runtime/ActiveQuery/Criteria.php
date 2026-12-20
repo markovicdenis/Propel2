@@ -2275,6 +2275,8 @@ class Criteria
      *
      * @param string $sql SQL clause to inspect (modified by the method)
      *
+     * @throws \Propel\Runtime\Exception\LogicException
+     *
      * @return bool Whether the method managed to find and replace at least one column name
      */
     public function replaceNames(string &$sql): bool
@@ -2282,6 +2284,16 @@ class Criteria
         $this->replacedColumns = [];
         $this->currentAlias = '';
         $this->foundMatch = false;
+        if (!str_contains($sql, '.')) {
+            return false;
+        }
+        // Plain column lists do not need the per-character quoted string scanner.
+        if (!str_contains($sql, "'") && !str_contains($sql, '"')) {
+            $sql = preg_replace_callback("/[\w\\\]+\.\w+/", [$this, 'doReplaceNameInExpression'], $sql) ?? throw new LogicException('Unable to resolve column names.');
+
+            return $this->foundMatch;
+        }
+
         $isAfterBackslash = false;
         $isInString = false;
         $stringQuotes = '';

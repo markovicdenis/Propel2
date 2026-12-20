@@ -4,7 +4,7 @@ Updated 2026-12-20. Target PHP 8.5+, PostgreSQL 18+ and MySQL 8.0+. Keep SQLite 
 
 ## Implementation status
 
-The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `9aae1c8e2` and Rivalix core `feature/welcome-bonus` at `2833669b1`. Rivalix still locks Propel `dev-modernization` at `0f274f7c9`. No dependency update, consumer-wide regeneration or deployment is included.
+The [implementation guide](propel-implementation-guide.md) uses the task numbers below. The working changes build on Propel `modernization` at `af16d675e` and Rivalix core `feature/welcome-bonus` at `2833669b1`. The Rivalix working lock pins Propel `dev-modernization` at `af16d675e`. No dependency update, consumer-wide regeneration or deployment is included.
 
 | Task | State | Remaining work |
 | --- | --- | --- |
@@ -14,18 +14,19 @@ The [implementation guide](propel-implementation-guide.md) uses the task numbers
 | 04 Collection indexes | Implemented | Keep mutable-key and randomized tests |
 | 05 Formatter state | Implemented | Preserve custom formatter contracts |
 | 06 Relationship joins and diff | Implemented for eligible paths | Verify regenerated consumer models and broader join shapes |
-| 07 Projection hydration | Implemented for eligible paths | Measure representative mixed-type consumer models before extending coverage |
+| 07 Projection hydration | Implemented for eligible paths | Verify full regeneration and additional mixed selections |
 | 08 JSON integrity | Implemented in Propel and checked on Rivalix log models | Verify remaining consumers on regeneration |
 | 09 Accurate native types | **Next** | Start with INTEGER, VARCHAR and BOOLEAN |
 | 10 Schema safety and introspection | Open | Prove empty second diffs before batching catalog queries |
-| 11–13 Generated IDs, cursor pagination, bulk writes | Open | Independent improvements |
+| 11 PostgreSQL generated IDs | Implemented for eligible integer keys | Verify regenerated consumer models and MySQL regression suite |
+| 12–13 Cursor pagination, bulk writes | Open | Independent improvements |
 | 14 CI and platform cleanup | Open | PHP 8.5 and target driver jobs can proceed independently |
 
 ### Verification record
 
-- Two isolated fixture builds produced the same failing test names. Agnostic went from 2,858 to 2,860 tests with 14 errors and 39 failures. SQLite went from 1,311 to 1,315 tests with 16 errors and 98 failures. All six added tests passed. Generated fixture lint, PHPStan and Psalm passed. No analysis baselines changed.
-- Rivalix ran the same 137 selected tests against its installed runtime and the local Propel sources with the updated core. Both passed with 482 assertions and three warnings. The selection includes PostgreSQL savepoints, overlapping statements, pool checks, log models and GraphQL. A separate selection including QueryModifierTest reproduced the same two quoting failures on both runtimes.
-- Small generated benchmark fixtures worked in both directions. New models ran on the installed Rivalix runtime and baseline models ran on the updated runtime. Full consumer regeneration on the oldest supported runtime, full Rivalix tests, standalone Propel PostgreSQL and MySQL suites and production worker measurements remain open.
+- Compared isolated fixtures against `af16d675e`. Agnostic grew from 2,861 to 2,866 tests with 14 errors and 39 failures. SQLite stayed at 1,315 tests with 16 errors and 98 failures. Failing test names matched in both suites. Generated fixture lint, PHPStan and Psalm passed. Only obsolete ObjectFormatter baseline entries were removed.
+- Rivalix ran 139 selected tests against each of the installed and working runtimes with the updated core. Both passed with 501 assertions and three warnings. A separate selection including QueryModifierTest still has two pre-existing quoting failures. A temporary User model with the generated helper passed static analysis and both formatter tests.
+- Local PostgreSQL 18.6 checks on casino_test exercised the generated insert with the Rivalix wrapper and both runtimes. Temporary tables covered partitioned identity, defaults, explicit and repeated IDs, large bigserial values and trigger-suppressed inserts. The portable regression test runs against SQLite. The standalone PostgreSQL and MySQL suites, full consumer regeneration, full Rivalix tests and production worker measurements remain open.
 - [Benchmark commands, measurements, eligibility and rollback](../Performance.md)
 
 ## 0. Deferred Chipstars release checklist
@@ -82,7 +83,9 @@ php -dxdebug.mode=off vendor/bin/phpunit --do-not-record-test-run-history \
 - [x] Add an in-memory benchmark with pooling on and off, identity counts, SQL counts, time and memory. Check growth by operation count.
 - [x] Use indexed membership during eligible fresh one-to-many hydration. Keep the public adder for older models, custom behavior and existing collections. Optimize ordinary object collection differences using current instance and record identities.
 - [x] Compile selected column mappings per result. Generate optional scalar hydration for eligible numeric rows. Preserve the full hydration fallback and existing projection guards.
-- [ ] Measure composite and sibling joins, many parents, representative mixed-type models and application-specific formatters. Include production-shaped result sizes and payload bytes before extrapolating these gains.
+- [x] Measure Rivalix User projections, unpooled Transaction joins, SQL generation and repeated parameter binding. Support typed collections with standard membership and preserve custom fetch timestamps.
+- [x] Skip unnecessary SQL scanning and reuse consecutive column metadata within one binding call.
+- [ ] Measure composite and sibling joins and many parents. Include production-shaped result sizes and payload bytes before extrapolating these gains.
 - [ ] Regenerate consumer models in isolation and compare custom builders and SQL before shipping the generated helpers. Existing models continue to use compatible fallbacks.
 
 ## 3. Type safety and generator compatibility
@@ -95,7 +98,8 @@ php -dxdebug.mode=off vendor/bin/phpunit --do-not-record-test-run-history \
 
 ## 4. Modern database work
 
-- [ ] **P2** Align [generated inserts](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php) with the existing PostgreSQL query executor's RETURNING support. Cover identity, sequences, explicit IDs, partitioned tables and zero returned rows. Preserve MySQL lastInsertId behavior and verify ID ranges.
+- [x] Use RETURNING for [generated inserts](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php) with a single native PostgreSQL auto-increment integer key. Preserve MySQL lastInsertId and other key paths.
+- [ ] Automate the real PostgreSQL partition and trigger checks in the driver suite and run MySQL regression tests.
 - [ ] **P2** Add optional cursor pagination alongside [the pager](../../src/Propel/Runtime/Util/PropelModelPager.php). Fetch one extra row, require deterministic ordering with a unique tie-breaker, and cover mixed directions and null ordering. Compare deep pages and indexed query plans on both engines.
 - [ ] **P2** Design typed, chunked bulk inserts and upserts with explicit conflict targets or supported unique-key semantics. Specify hooks, validation, pool invalidation, transaction ownership and per-driver limits. Require explicit conflict behavior for financial records.
 - [ ] **P2** Batch [PostgreSQL index lookups](../../src/Propel/Generator/Reverse/PgsqlSchemaParser.php) and [MySQL column comments](../../src/Propel/Generator/Reverse/MysqlSchemaParser.php). Combine MySQL primary and secondary index discovery. Measure catalog query counts. Round-trip expression, partial, included and ordered indexes where supported.

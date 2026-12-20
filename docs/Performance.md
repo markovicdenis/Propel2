@@ -34,9 +34,32 @@ At 2,000 children, join hash calls fell from 2,003,000 to 4,000. The disjoint di
 | Ordinary ObjectCollection differences | Yes | Yes |
 | Projection mapping once per result | Yes, with projection metadata and the standard hydration trait | Yes |
 | Indexed one-to-many joins | Public adder fallback | Eligible fresh collections with the standard ObjectFormatter |
-| Compact scalar projections | Full-row fallback | Eligible scalar models with numeric rows |
+| Compact scalar projections | Full-row fallback | Supported scalar selections from eligible models with numeric rows |
 
-See [collection behavior](ObjectCollection.md) and [projection behavior](Projection.md). The default formatter checks for generated methods at runtime. Custom formatters that implement their own row loop, including Rivalix's UnpooledObjectFormatter, keep their current attachment behavior. The benchmark uses freshly generated fixtures. The existing Rivalix models have not been regenerated for this change.
+See [collection behavior](ObjectCollection.md) and [projection behavior](Projection.md). Rivalix's updated UnpooledObjectFormatter delegates the join loop to Propel and overrides `populateRow()` to keep reads independent of the instance pool. On older runtimes it retains its own loop.
+
+## Rivalix ORM measurements
+
+Run `XDEBUG_MODE=off php core/tools/benchmark-orm.php` from the Rivalix brand root. The command uses the installed package and current models. It measures PHP work with synthetic rows, PostgreSQL SQL generation and an in-memory SQLite statement for binding. Each result is the median of five rounds after warmup. Database execution time and network latency are excluded.
+
+| Work per sample | Before (µs) | After (µs) |
+| --- | ---: | ---: |
+| User SQL for one ID | 153.7 | 118.3 |
+| User SQL for 100 IDs | 179.7 | 124.3 |
+| Bind one ID | 1.1 | 0.9 |
+| Bind 100 IDs | 81.3 | 70.3 |
+| Project Nick and Id for 1,000 users | 10,511 | 3,386 |
+| Unpooled transaction with 250 logs | 13,817 | 3,356 |
+| Unpooled transaction with 500 logs | 50,212 | 6,851 |
+| Unpooled transaction with 1,000 logs | 193,581 | 14,089 |
+
+The comparison starts at Propel `af16d675e`. Both runs used the working Rivalix Transaction model with its generated relation helper. The second run used the local Propel sources, updated core formatter and timestamp trait, and a temporary copy of Base/User with the generated subset helper. The existing User model still took about 10.5 ms. Reproduce the projection gain by regenerating with the updated builder in an isolated checkout. No bulk model refresh was performed.
+
+SQL construction bypasses the quoted-string scanner for unquoted expressions. Binding reuses only the most recent column metadata within one call. Neither optimization needs regenerated models. Every value is still bound separately.
+
+## PostgreSQL generated IDs
+
+Regeneration enables `INSERT … RETURNING` for single native auto-increment SMALLINT, INTEGER and BIGINT keys mapped to PHP int, integer or string. Empty inserts use `DEFAULT VALUES`; a table with a required object-typed column binds it on every insert, so its model has no `DEFAULT VALUES` branch. The generated code checks the returned integer and closes the cursor even on failure. MySQL, composite keys and other mappings retain their previous retrieval paths. Restoring the previous generated files rolls back the SQL change.
 
 ## Reproduce the PostgreSQL comparison
 

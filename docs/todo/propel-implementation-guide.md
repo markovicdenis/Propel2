@@ -4,9 +4,9 @@ Use this with the [roadmap](propel-modernization.md). The roadmap records observ
 
 ## How to assign work
 
-Updated 2026-12-20. Read the [current status](propel-modernization.md#implementation-status) before assigning work. **Start with 09** for the next Propel change. Task 10 starts with round-trip tests and task 14 can proceed independently. Tasks 11–13 remain optional. Use Rivalix as the active consumer and run tools from its brand root. Pin database tests to the local casino_test environment. Revisit 01 for Chipstars after its core migration.
+Updated 2026-12-20. Read the [current status](propel-modernization.md#implementation-status) before assigning work. **Start with 09** for the next Propel change. Task 10 starts with round-trip tests and task 14 can proceed independently. Tasks 12–13 remain optional. Use Rivalix as the active consumer and run tools from its brand root. Pin database tests to the local casino_test environment. Revisit 01 for Chipstars after its core migration.
 
-Tasks 02–08 below preserve the original acceptance cases for regression work. The original code locations, symptoms and proposed designs reflect the starting revision. Do not reapply those fixes or reintroduce the removed prepared-statement cache. The [benchmark notes](../Performance.md) describe the implemented algorithms, commands and remaining coverage limits.
+Tasks 02–08 and 11 below preserve the original acceptance cases for regression work. The original code locations, symptoms and proposed designs reflect the starting revision. Do not reapply those fixes or reintroduce the removed prepared-statement cache. The [benchmark notes](../Performance.md) describe the implemented algorithms, commands and remaining coverage limits.
 
 Suggested assignment text for a coding agent
 
@@ -197,7 +197,7 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 06. Remove quadratic relationship scans
 
-**Implemented for standard fresh relations and ordinary collections.**
+**Implemented for fresh relations with standard membership, including eligible Rivalix typed collections and the updated unpooled formatter.**
 
 **Propel, after 04 and 05.** Split into a benchmark, a narrow optimization and a separate diff change. Do not change global contains() semantics.
 
@@ -209,7 +209,7 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 
 ## 07. Reduce projection hydration cost
 
-**Implemented with a scalar fast path and full hydration fallback.**
+**Implemented for supported selections on scalar and mixed models with full hydration fallback. See [projection eligibility](../Projection.md).**
 
 **Propel, after 05.** Begin with [ActiveRecordHydrationTrait](../../src/Propel/Runtime/ActiveRecord/ActiveRecordHydrationTrait.php), [ProjectionObjectFormatter](../../src/Propel/Runtime/Formatter/ProjectionObjectFormatter.php) and ObjectBuilder::addHydrateBody(). Extend Runtime/ActiveQuery/ModelCriteriaSelectTest.php and Generator/Builder/Om/GeneratedObjectLazyLoadTest.php.
 
@@ -250,6 +250,8 @@ Verified before changes. The first three reads were "1", "1", "2". The last was 
 5. Instrument statement execution. At fixed table count, doubling columns and index parts must not double catalog queries. Compare defaults, comments, foreign keys, index metadata and second diffs against the baseline. Run both driver suites.
 
 ## 11. Retrieve PostgreSQL generated IDs directly
+
+**Implemented for single native PostgreSQL auto-increment integer keys.** Keep the portable regression test and add automated driver coverage for partition routing and suppressed inserts.
 
 **Propel generator.** Compare [ObjectBuilder::addDoInsertBodyRaw()](../../src/Propel/Generator/Builder/Om/ObjectBuilder.php) with Runtime/ActiveQuery/SqlBuilder/InsertQuerySqlBuilder.php and QueryExecutor/InsertQueryExecutor.php. Keep the existing runtime path intact.
 

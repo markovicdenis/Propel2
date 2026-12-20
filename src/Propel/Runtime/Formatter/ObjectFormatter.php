@@ -12,8 +12,11 @@ use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
 use Propel\Runtime\Collection\ObjectCollection;
 use Propel\Runtime\DataFetcher\DataFetcherInterface;
 use Propel\Runtime\Exception\LogicException;
+use Propel\Runtime\Map\TableMap;
 use ReflectionMethod;
 use WeakMap;
+
+use function is_int;
 
 /**
  * Object formatter for Propel query
@@ -67,7 +70,7 @@ class ObjectFormatter extends AbstractFormatter
     /**
      * Root objects of the result being formatted, keyed by serialized primary key, so the rows of a one-to-many with() attach to one object. It lives for one format() call only.
      *
-     * @var array
+     * @var array<string, \Propel\Runtime\ActiveRecord\ActiveRecordInterface>
      */
     protected $objects = [];
 
@@ -98,8 +101,7 @@ class ObjectFormatter extends AbstractFormatter
                 $this->joinedCollections = new WeakMap();
                 foreach ($dataFetcher as $row) {
                     $object = $this->getAllObjectsFromRow($row);
-                    $pk = $object->getPrimaryKey();
-                    $serializedPk = serialize($pk);
+                    $serializedPk = $this->rootKey($object);
 
                     if (!isset($this->objects[$serializedPk])) {
                         $this->objects[$serializedPk] = $object;
@@ -179,35 +181,70 @@ class ObjectFormatter extends AbstractFormatter
     }
 
     /**
+     * @throws \Propel\Runtime\Exception\LogicException
+     *
+     * @return string
+     */
+    private function rootKey(ActiveRecordInterface $object): string
+    {
+        if (!method_exists($object, 'getPrimaryKey')) {
+            throw new LogicException($object::class . ' must provide getPrimaryKey() for joined results.');
+        }
+
+        return serialize($object->getPrimaryKey());
+    }
+
+    /**
+     * Override this hook to hydrate fresh objects while retaining the formatter's join handling.
+     *
+     * @param array<int|string, mixed> $row
+     *
+     * @throws \Propel\Runtime\Exception\LogicException
+     *
+     * @return array{?\Propel\Runtime\ActiveRecord\ActiveRecordInterface, int}
+     */
+    protected function populateRow(TableMap $map, array $row, int $offset, string $indexType): array
+    {
+        if (!method_exists($map, 'populateObject')) {
+            throw new LogicException($map::class . ' must provide populateObject().');
+        }
+        [$record, $next] = $map->populateObject($row, $offset, $indexType);
+        if (($record !== null && !$record instanceof ActiveRecordInterface) || !is_int($next)) {
+            throw new LogicException($map::class . '::populateObject() must return a record or null and the next column offset.');
+        }
+
+        return [$record, $next];
+    }
+
+    /**
      * Hydrates a series of objects from a result row
      * The first object to hydrate is the model of the Criteria
      * The following objects (the ones added by way of ModelCriteria::with()) are linked to the first one
      *
-     * @param array $row associative array indexed by column number,
-     *                   as returned by DataFetcher::fetch()
+     * @param array<int|string, mixed> $row Data fetched for the root and joined objects.
+     *
+     * @throws \Propel\Runtime\Exception\LogicException
      *
      * @return \Propel\Runtime\ActiveRecord\ActiveRecordInterface
      */
     public function getAllObjectsFromRow(array $row): ActiveRecordInterface
     {
-        // main object
-        [$obj, $col] = $this->getTableMap()->populateObject($row, 0, $this->getDataFetcher()->getIndexType());
+        $indexType = $this->getDataFetcher()->getIndexType();
+        [$obj, $col] = $this->populateRow($this->getTableMap(), $row, 0, $indexType);
+        if ($obj === null) {
+            throw new LogicException($this->getTableMap()::class . ' did not hydrate a root object.');
+        }
 
         // Only a one-to-many with() fills the map, so a plain query skips the key: with pooling off, a later row of the same record must attach to the object already fetched.
         if ($this->objects !== []) {
-            $serializedPk = serialize($obj->getPrimaryKey());
-            if (isset($this->objects[$serializedPk])) {
-                $obj = $this->objects[$serializedPk];
-            }
+            $obj = $this->objects[$this->rootKey($obj)] ?? $obj;
         }
 
-        //TODO: is this var even useable? populateObject() also seems dead.
-        /** @var array<string, object> $hydrationChain */
         $hydrationChain = [];
 
         // related objects added using with()
         foreach ($this->getWith() as $modelWith) {
-            [$endObject, $col] = $modelWith->getTableMap()->populateObject($row, $col, $this->getDataFetcher()->getIndexType());
+            [$endObject, $col] = $this->populateRow($modelWith->getTableMap(), $row, $col, $indexType);
 
             if ($modelWith->getLeftPhpName() !== null && !isset($hydrationChain[$modelWith->getLeftPhpName()])) {
                 continue;
@@ -251,6 +288,9 @@ class ObjectFormatter extends AbstractFormatter
 
         // columns added using withColumn()
         foreach ($this->getAsColumns() as $alias => $clause) {
+            if (!method_exists($obj, 'setVirtualColumn')) {
+                throw new LogicException($obj::class . ' must provide setVirtualColumn() for withColumn().');
+            }
             $obj->setVirtualColumn($alias, $row[$col]);
             $col++;
         }

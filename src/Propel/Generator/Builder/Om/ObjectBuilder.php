@@ -22,6 +22,7 @@ use Propel\Generator\Model\Table;
 use Propel\Generator\Platform\MssqlPlatform;
 use Propel\Generator\Platform\MysqlPlatform;
 use Propel\Generator\Platform\OraclePlatform;
+use Propel\Generator\Platform\PgsqlPlatform;
 use Propel\Generator\Platform\PlatformInterface;
 use Propel\Generator\Platform\SqlsrvPlatform;
 use Propel\Runtime\Exception\PropelException;
@@ -2922,38 +2923,55 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
 
         $cases = '';
         $reset = '';
-        $last = -1;
-        foreach ($table->getColumns() as $position => $column) {
-            if ($column->isLazyLoad() || !$column->isPhpPrimitiveType()) {
-                return;
+        $supported = [];
+        $fallback = [];
+        $position = 0;
+        foreach ($table->getColumns() as $column) {
+            if ($column->isLazyLoad()) {
+                continue;
             }
-            $expression = $this->getResolveFromRowExpression($column, 0);
-            if ($expression === null) {
+            // Converted caches and custom hydration hooks need the full assignment logic even on reuse.
+            if ($column->isSetType() || $column->getType() === PropelTypes::PHP_ARRAY || $column->isLobType() || $column->isNativeArrayType()) {
                 return;
             }
             $property = '$this->' . $column->getLowercasedName();
-            $reset .= "$property = ";
+            $reset .= "\n            $property = null;";
+            $expression = $this->getResolveFromRowExpression($column, 0);
+            if ($expression === null || !$column->isPhpPrimitiveType()) {
+                $fallback[] = $position++;
+
+                continue;
+            }
+            $supported[] = $position;
             $cases .= "
                     $position => $property = $expression,";
-            $last = $position;
+            $position++;
         }
 
         if ($cases === '') {
             return;
         }
         $model = var_export($this->getStubObjectBuilder()->getClassName(), true);
-        // The keys are the positions of HYDRATE_COLUMN_NAMES, which lists every column here (none is lazy), so the match covers each one. Table::getColumns() is a list: removeColumn() reindexes it.
+        $keyType = $fallback ? implode('|', $supported) : 'int<0, ' . ($position - 1) . '>';
+        $method = 'hydrateProjectedScalars';
+        if ($fallback) {
+            // Earlier runtimes call hydrateProjectedScalars for every numeric projection. Use a distinct capability for models with unsupported positions.
+            $method = 'hydrateProjectedSubset';
+            $script .= "
+    /** @internal Positions that require the complete hydrate() implementation. */
+    public const array FULL_HYDRATION_POSITIONS = [" . implode(', ', $fallback) . "];
+";
+        }
         $script .= "
     /**
      * @internal
      *
      * @param array<int, mixed> \$row
-     * @param array<int<0, $last>, int> \$keys
+     * @param array<$keyType, int> \$keys
      */
-    protected function hydrateProjectedScalars(array \$row, array \$keys): void
+    protected function {$method}(array \$row, array \$keys): void
     {
-        try {
-            {$reset}null;
+        try {{$reset}
             \$indexType = TableMap::TYPE_NUM;
             foreach (\$keys as \$position => \$startcol) {
                 match (\$position) {{$cases}
@@ -7445,6 +7463,7 @@ $initialize
         $script .= "
 
          // check the columns in natural order for more readable SQL queries";
+        $alwaysBound = false;
         foreach ($table->getColumns() as $column) {
             $constantName = $this->getColumnConstant($column);
             $quotedColumnName = var_export($this->quoteIdentifier($column->getName()), true);
@@ -7452,6 +7471,7 @@ $initialize
             $pdoType = PropelTypes::getPdoTypeName($column->getPDOType());
             $isRequired = $column->isNotNull() && $column->isPhpObjectType();
             if ($isRequired) {
+                $alwaysBound = true;
                 $script .= "
         \$columnBindings[] = new InsertColumnBindingDto(':p'.\$index++, $quotedColumnName, $valueStatement, $pdoType);";
             } else {
@@ -7462,33 +7482,52 @@ $initialize
             }
         }
 
+        $column = $table->getFirstPrimaryKeyColumn();
+        $shouldRetrieveAutoIncrementPk = $platform->isNativeIdMethodAutoIncrement()
+            && $table->getIdMethod() === 'native'
+            && $column !== null
+            && $column->isAutoIncrement();
+        $returning = $shouldRetrieveAutoIncrementPk
+            && $platform instanceof PgsqlPlatform
+            && count($table->getPrimaryKey()) === 1
+            && in_array($column->getType(), [PropelTypes::SMALLINT, PropelTypes::INTEGER, PropelTypes::BIGINT], true)
+            && in_array($column->getPhpType(), ['int', 'integer', 'string'], true);
+        $execute = '$stmt->execute();';
+        $defaultValuesSql = '';
+        if ($returning) {
+            $suffix = ' RETURNING ' . $this->quoteIdentifier($column->getName());
+            $query .= $suffix;
+            $defaults = var_export('INSERT INTO ' . $this->quoteIdentifier($table->getName()) . ' DEFAULT VALUES' . $suffix, true);
+            $execute = $this->postgresReturningExecution($column);
+            // A column bound on every insert keeps the list non-empty: the branch would be dead code, which PHPStan reports in projects that analyse their models.
+            if (!$alwaysBound) {
+                $defaultValuesSql = "
+        if (\$columnBindings === []) {
+            \$sql = $defaults;
+        }";
+            }
+        }
         $script .= "
 
         \$sql = sprintf(
-            '$query',
+            " . var_export($query, true) . ",
             implode(', ', array_map(static fn (InsertColumnBindingDto \$binding): string => \$binding->quotedColumnName, \$columnBindings)),
             implode(', ', array_map(static fn (InsertColumnBindingDto \$binding): string => \$binding->identifier, \$columnBindings))
-        );
+        );$defaultValuesSql
 
         try {
-            \$stmt = \$con->prepare(\$sql) ?: throw new Exception(sprintf('Unable to prepare SELECT statement [%s]', \$sql));
+            \$stmt = \$con->prepare(\$sql) ?: throw new Exception(sprintf('Unable to prepare INSERT statement [%s]', \$sql));
             foreach (\$columnBindings as \$binding) {
                 \$binding->bind(\$stmt);
             }
-            \$stmt->execute();
+            $execute
         } catch (Exception \$e) {
             Propel::log(\$e->getMessage(), Propel::LOG_ERR);
             throw new PropelException(sprintf('Unable to execute INSERT statement [%s]', \$sql), 0, \$e);
         }
 ";
 
-        // if auto-increment, get the id after
-        $column = $table->getFirstPrimaryKeyColumn();
-        $shouldRetrieveAutoIncrementPk = $platform->isNativeIdMethodAutoIncrement()
-            && $table->getIdMethod() === 'native'
-            && $column !== null
-            && $column->isAutoIncrement();
-        if ($shouldRetrieveAutoIncrementPk) {
+        if ($shouldRetrieveAutoIncrementPk && !$returning) {
             $constantName = $this->getColumnConstant($column);
             $pkType = match ($column->getPhpType()) {
                 'int', 'integer' => 'int',
@@ -7521,6 +7560,27 @@ $initialize
         }
 
         return $script;
+    }
+
+    /**
+     * @return string
+     */
+    private function postgresReturningExecution(Column $column): string
+    {
+        $type = $column->getPhpType() === 'string' ? 'string' : 'int';
+        $setter = 'set' . $column->getPhpName();
+
+        return "try {
+                \$stmt->execute();
+                \$row = \$stmt->fetch(PDO::FETCH_NUM);
+                \$pk = \$row[0] ?? null;
+                if ((!is_int(\$pk) && !is_string(\$pk)) || (string) (int) \$pk !== (string) \$pk) {
+                    throw new PropelException('INSERT RETURNING did not yield a valid integer primary key.');
+                }
+            } finally {
+                \$stmt->closeCursor();
+            }
+            \$this->{$setter}(($type) \$pk);";
     }
 
     /**

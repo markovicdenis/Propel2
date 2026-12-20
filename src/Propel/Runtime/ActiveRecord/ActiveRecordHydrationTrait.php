@@ -41,7 +41,12 @@ trait ActiveRecordHydrationTrait
             throw new PropelException(sprintf('Cannot hydrate %s with a projection for %s.', static::class, $plan->model));
         }
         $plan->validate($row);
-        if ($plan->compact && method_exists($this, 'hydrateProjectedScalars')) {
+        if ($plan->compact && method_exists($this, 'beforeCompactProjectionHydration')) {
+            $this->beforeCompactProjectionHydration();
+        }
+        if ($plan->compact && method_exists($this, 'hydrateProjectedSubset')) {
+            $this->hydrateProjectedSubset($row, $plan->keys);
+        } elseif ($plan->compact && method_exists($this, 'hydrateProjectedScalars')) {
             $this->hydrateProjectedScalars($row, $plan->keys);
         } else {
             $fullRow = array_fill(0, $plan->width, null);

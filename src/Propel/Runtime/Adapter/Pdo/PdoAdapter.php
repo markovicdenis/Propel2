@@ -713,6 +713,10 @@ abstract class PdoAdapter implements SqlAdapterInterface
      */
     public function bindValues(StatementInterface $stmt, array $params, DatabaseMap $dbMap): void
     {
+        // A single IN filter can supply hundreds of consecutive values for one column.
+        $lastTable = null;
+        $lastColumn = null;
+        $cMap = null;
         $position = 0;
         foreach ($params as $param) {
             $position++;
@@ -730,9 +734,22 @@ abstract class PdoAdapter implements SqlAdapterInterface
 
                 continue;
             }
-            $cMap = $dbMap->getTable($tableName)->getColumn($param['column']);
+            $column = $param['column'];
+            if ($cMap === null || $lastTable !== $tableName || $lastColumn !== $column) {
+                $cMap = $dbMap->getTable($tableName)->getColumn($this->bindingColumnName($column));
+                $lastTable = $tableName;
+                $lastColumn = $column;
+            }
             $this->bindValue($stmt, $parameter, $value, $cMap, $position);
         }
+    }
+
+    /**
+     * @return string
+     */
+    protected function bindingColumnName(string $column): string
+    {
+        return $column;
     }
 
     /**

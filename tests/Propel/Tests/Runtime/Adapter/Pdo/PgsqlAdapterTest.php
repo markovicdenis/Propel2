@@ -17,6 +17,8 @@ use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Propel\Runtime\Adapter\NullOrdering;
 use Propel\Runtime\Adapter\Pdo\PgsqlAdapter;
 use Propel\Runtime\Connection\ConnectionInterface;
+use Propel\Runtime\Connection\ConnectionWrapper;
+use Propel\Runtime\Connection\PdoConnection;
 use Propel\Runtime\Connection\StatementInterface;
 use Propel\Runtime\Map\DatabaseMap;
 use Propel\Runtime\Map\TableMap;
@@ -34,6 +36,42 @@ use PHPUnit\Framework\Attributes\Group;
  */
 class PgsqlAdapterTest extends TestCaseFixtures
 {
+    /**
+     * @return void
+     */
+    public function testRepeatedBindingsResolveMetadataOnceAndKeepCastAndValueOrder(): void
+    {
+        $map = new class ('pgsql') extends DatabaseMap {
+            public int $lookups = 0;
+
+            /**
+             * @return \Propel\Runtime\Map\TableMap
+             */
+            public function getTable(string $name): TableMap
+            {
+                ++$this->lookups;
+
+                return parent::getTable($name);
+            }
+        };
+        $table = new TableMap('events', $map);
+        $table->addColumn('id', 'Id', 'INTEGER');
+        $table->addColumn('code', 'Code', 'VARCHAR');
+        $map->addTableObject($table);
+        $statement = (new ConnectionWrapper(new PdoConnection('sqlite::memory:')))->prepare('SELECT :p1, :p2, :p3, :p4, :p5');
+        $map->lookups = 0;
+        (new PgsqlAdapter())->bindValues($statement, [
+            ['table' => 'events', 'column' => 'id::bigint', 'value' => 42],
+            ['table' => 'events', 'column' => 'id::bigint', 'value' => 7],
+            ['value' => null],
+            ['value' => 'text', 'type' => PDO::PARAM_STR],
+            ['table' => 'events', 'column' => 'code', 'value' => '009'],
+        ], $map);
+        $statement->execute();
+        self::assertSame([42, 7, null, 'text', '009'], $statement->fetch(PDO::FETCH_NUM));
+        self::assertSame(2, $map->lookups);
+    }
+
     /**
      * @return string
      */
