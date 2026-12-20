@@ -7895,10 +7895,27 @@ PHP, ['{column}' => $clo, '{constant}' => $this->getColumnConstant($col)]);
         }
 
         foreach ($table->getColumns() as $col) {
-            if (!in_array($col, $autoIncCols, true)) {
-                $script .= "
-        \$copyObj->setByName('{$col->getPhpName()}', \$this->getByName('{$col->getPhpName()}'));";
+            if (in_array($col, $autoIncCols, true)) {
+                continue;
             }
+            if ($this->getColumnMutatorType($col) === PropelTypes::JSON) {
+                $name = $col->getPhpName();
+                $property = $col->getLowercasedName();
+                $constant = $this->getColumnConstant($col);
+                // The public getter loses numeric precision and the setter interprets PHP null as JSON null.
+                $script .= "
+        \$this->assertColumnLoaded('$name');
+        if (\$this->$property !== null) {
+            \$copyObj->setByName('$name', \$this->$property);
+        } elseif (\$copyObj->$property !== null) {
+            \$copyObj->$property = null;
+            \$copyObj->modifiedColumns[$constant] = true;
+        }";
+
+                continue;
+            }
+            $script .= "
+        \$copyObj->setByName('{$col->getPhpName()}', \$this->getByName('{$col->getPhpName()}'));";
         }
 
         // Avoid useless code by checking to see if there are any referrers

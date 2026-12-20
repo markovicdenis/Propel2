@@ -19,6 +19,7 @@ use Propel\Runtime\Connection\Exception\ConnectionException;
 use Propel\Runtime\Connection\Exception\RollbackException;
 use Propel\Runtime\Connection\Exception\TransactionLostException;
 use Propel\Tests\TestCase;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
@@ -532,6 +533,143 @@ class ConnectionWrapperStateTest extends TestCase
         $this->assertSame(0, $this->driver->calls['commit']);
         $this->con->rollBack();
         $this->assertSame(0, $this->driver->countItems());
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnclosedNestedScopeCannotReportSuccess(): void
+    {
+        try {
+            $this->con->transaction(function (): void {
+                $this->con->beginTransaction();
+                $this->driver->insertItem();
+            });
+            $this->fail('The extra scope must be reported.');
+        } catch (ConnectionException) {
+        }
+
+        $this->assertFalse($this->driver->inTransaction());
+        $this->assertSame(0, $this->con->getNestedTransactionCount());
+        $this->assertSame(0, $this->driver->countItems());
+    }
+
+    /**
+     * @return void
+     */
+    public function testReplacementScopeIsNeverCommittedOrRolledBackByItsPredecessor(): void
+    {
+        foreach ([false, true] as $fail) {
+            try {
+                $this->con->transaction(function () use ($fail): void {
+                    $this->con->rollBack();
+                    $this->con->beginTransaction();
+                    $this->driver->insertItem();
+                    if ($fail) {
+                        throw new RuntimeException('callback failed');
+                    }
+                });
+                $this->fail('A replacement scope must be reported.');
+            } catch (Throwable $error) {
+                if ($fail) {
+                    $this->assertSame('callback failed', $error->getMessage());
+                } else {
+                    $this->assertInstanceOf(TransactionLostException::class, $error);
+                }
+            }
+
+            $this->assertSame(1, $this->con->getNestedTransactionCount());
+            $this->assertTrue($this->driver->inTransaction());
+            $this->con->rollBack();
+            $this->assertSame(0, $this->driver->countItems());
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testNestedReplacementDoesNotCloseTheOuterOrReplacementScope(): void
+    {
+        $this->con->beginTransaction();
+        try {
+            $this->con->transaction(function (): void {
+                $this->con->commit();
+                $this->con->beginTransaction();
+            });
+            $this->fail('The callback replaced the nested scope.');
+        } catch (TransactionLostException) {
+        }
+
+        $this->assertSame(2, $this->con->getNestedTransactionCount());
+        $this->assertTrue($this->con->isCommitable());
+        $this->con->forceRollBack();
+    }
+
+    /**
+     * @return void
+     */
+    public function testDebugLoggingCannotChangeTransactionOutcome(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('info')->willThrowException(new RuntimeException('logging failed'));
+        $this->con->setLogger($logger);
+        $this->con->useDebug(true);
+        $this->con->setLogMethods(['beginTransaction', 'commit']);
+        $this->con->transaction($this->driver->insertItem(...));
+
+        $this->assertSame(0, $this->con->getNestedTransactionCount());
+        $this->assertFalse($this->driver->inTransaction());
+        $this->assertSame(1, $this->driver->countItems());
+    }
+
+    /**
+     * @return void
+     */
+    public function testQuarantineBlocksNewAndPreviouslyPreparedWrites(): void
+    {
+        $sql = 'INSERT INTO item DEFAULT VALUES';
+        $statement = $this->con->prepare($sql);
+        $this->assertNotFalse($statement);
+        $this->driver->onRollBack = static fn (): bool => false;
+        $this->con->beginTransaction();
+        $this->assertFalse($this->con->rollBack());
+
+        $operations = [
+            fn () => $this->con->prepare($sql),
+            fn () => $this->con->exec($sql),
+            fn () => $this->con->query($sql),
+            $statement->execute(...),
+        ];
+        foreach ($operations as $operation) {
+            try {
+                $operation();
+                $this->fail('A quarantined wrapper must refuse SQL.');
+            } catch (TransactionLostException) {
+            }
+        }
+        $this->assertSame(0, $this->driver->countItems());
+        $this->assertTrue($statement->closeCursor());
+    }
+
+    /**
+     * @return void
+     */
+    public function testFailedCleanupLoggingCannotReplaceTheCallbackError(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->willThrowException(new RuntimeException('logging failed'));
+        $this->con->setLogger($logger);
+        $this->driver->onRollBack = static fn (): bool => false;
+        $error = new RuntimeException('original');
+        try {
+            $this->con->transaction(static fn (): never => self::raise($error));
+        } catch (Throwable $caught) {
+            $this->assertSame($error, $caught);
+
+            return;
+        }
+
+        $this->fail('Missing callback error.');
     }
 
     /**

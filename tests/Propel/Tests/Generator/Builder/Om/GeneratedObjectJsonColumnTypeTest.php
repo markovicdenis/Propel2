@@ -14,6 +14,7 @@ use JsonException;
 use Map\ComplexColumnTypeJsonEntityTableMap;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Generator\Util\QuickBuilder;
+use Propel\Runtime\Exception\PropelException;
 use Propel\Tests\TestCase;
 use PublicComplexColumnTypeJsonEntity;
 use stdClass;
@@ -21,7 +22,7 @@ use stdClass;
 use function str_repeat;
 
 /**
- * Tests the generated objects for enum column types accessor & mutator
+ * Tests generated JSON accessors and mutators.
  *
  * @author Francois Zaninotto
  */
@@ -147,6 +148,37 @@ EOF;
         $e1->copyInto($e2);
         $this->assertEquals('value', $e2->getBar()['key']);
         $this->assertEquals('value', $e2->getBar(false)->key);
+    }
+
+    /**
+     * @return void
+     */
+    public function testCopyPreservesEncodedJsonAndSqlNull(): void
+    {
+        $source = new PublicComplexColumnTypeJsonEntity();
+        foreach (['{"id":9223372036854775809,"amount":0.1234567890123456789}', '"hello"', '{}', 'null', null] as $raw) {
+            $source->bar = $raw;
+            $target = new PublicComplexColumnTypeJsonEntity();
+            $source->copyInto($target);
+            $this->assertSame($raw, $target->bar);
+            $this->assertTrue($target->isModified());
+            $target->resetModified();
+            $source->copyInto($target);
+            $this->assertFalse($target->isModified());
+            $this->assertSame($source->getBar(), $source->copy()->getBar());
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testCopyRejectsAnUnloadedJsonColumn(): void
+    {
+        $source = new ComplexColumnTypeJsonEntity();
+        $source->hydrateProjection([7], ['Id']);
+        $this->expectException(PropelException::class);
+        $this->expectExceptionMessage('Column "Bar" was not selected');
+        $source->copy();
     }
 
     /**

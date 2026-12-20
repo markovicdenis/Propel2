@@ -87,6 +87,7 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
      */
     public function prepare(array $options)
     {
+        $this->connection->assertNotQuarantined('prepare a statement');
         /** @var PDOStatement $statement */
         $statement = $this->connection->getWrappedConnection()->prepare($this->sql, $options);
         $this->statement = $statement;
@@ -99,6 +100,7 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
      */
     public function query(): DataFetcherInterface
     {
+        $this->connection->assertNotQuarantined('query');
         if ($this->connection->isInDebugMode()) {
             /** @var callable $callback */
             $callback = [$this->connection->getWrappedConnection(), 'query'];
@@ -216,6 +218,7 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
      */
     public function execute(?array $inputParameters = null): bool
     {
+        $this->connection->assertNotQuarantined('execute a statement');
         if ($this->connection->isInDebugMode()) {
             $sql = $this->getExecutedQueryString($inputParameters);
             $args = ($inputParameters !== null) ? [$inputParameters] : [];
@@ -278,9 +281,9 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
      *
      * The row is read with fetch(), not with PDOStatement::fetchColumn(): that one answers false both for "no more rows" and for a boolean false value, so the two could not be told apart. Here false always means "no more rows"; a boolean false value is '' and a boolean true '1', as a string cast gives them.
      *
-     * @param int $columnIndex 0-indexed number of the column you wish to retrieve from the row.
+     * @param int $columnIndex Zero-based column number.
      *
-     * @throws \ValueError when the row has no column at $columnIndex, as PDOStatement::fetchColumn() does.
+     * @throws ValueError When a populated row has no such column.
      *
      * @return string|false|null The column's value as a string, null for a NULL value, or FALSE if there are no more rows.
      */
@@ -343,8 +346,6 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
     }
 
     /**
-     * @param PDOStatement $statement
-     *
      * @return void
      */
     public function setStatement(PDOStatement $statement): void
@@ -458,6 +459,8 @@ class StatementWrapper implements StatementInterface, IteratorAggregate
      */
     public function __call(string $method, $args)
     {
+        $this->connection->assertNotQuarantined($method);
+
         return $this->statement->$method(...$args);
     }
 }

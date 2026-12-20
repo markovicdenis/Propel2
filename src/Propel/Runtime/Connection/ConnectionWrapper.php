@@ -8,6 +8,7 @@
 
 namespace Propel\Runtime\Connection;
 
+use Override;
 use PDOException;
 use Propel\Runtime\Connection\Exception\ConnectionException;
 use Propel\Runtime\Connection\Exception\RollbackException;
@@ -27,24 +28,16 @@ use function is_string;
 use function sprintf;
 
 /**
- * Wraps a Connection class, providing nested transactions, statement cache, and logging.
+ * Wraps a Connection class, providing nested transactions and logging.
  *
- * This class was designed to work around the limitation in PDO where attempting to begin
- * a transaction when one has already been begun will trigger a PDOException. Propel
- * relies on the ability to create nested transactions, even if the underlying layer
- * simply ignores these (because it doesn't support nested transactions).
- *
- * The changes that this class makes to the underlying API include the addition of the
- * getNestedTransactionDepth() and isInTransaction() and the fact that beginTransaction()
- * will no longer throw a PDOException (or trigger an error) if a transaction is already
- * in-progress.
+ * PDO throws when a transaction is begun while one is open, and Propel relies on nested transactions. So the wrapper counts nested scopes over one driver transaction: beginTransaction() does not throw when a transaction is in progress, only the outermost commit() commits, and after a nested rollback the outer commit() throws a RollbackException.
  *
  * isInTransaction() reports the scopes the wrapper counts, inTransaction() the driver. When a nested begin, a commit or a rollback finds that the driver no longer holds the transaction, the wrapper drops its scopes, calls onTransactionStateLost() once and throws a TransactionLostException, so later work never runs in autocommit inside a scope its caller believes is atomic.
+ *
+ * A wrapper that cannot tell whether a transaction is still open, because the driver cannot report it or a rollback failed and left it open, is quarantined: it refuses all SQL, including statements prepared before, until the connection is replaced.
  */
 class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
 {
-    use TransactionTrait;
-
     /**
      * Attribute to use to set whether to cache prepared statements.
      *
@@ -93,12 +86,16 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     protected $isUncommitable = false;
 
     /**
-     * Counts the times the wrapper dropped a transaction it lost track of, so transaction() can tell its own scope from one opened after a loss.
+     * A depth can be reused while a transaction callback is running. Opening another scope at that depth invalidates the callback's ownership.
+     *
+     * @var array<int, int> Callback ID by depth.
      */
-    private int $transactionEpoch = 0;
+    private array $scopeIds = [];
+
+    private int $nextScopeId = 0;
 
     /**
-     * Set when the wrapper lost track of the driver's transaction state: it then refuses to begin or commit until the connection is replaced.
+     * Set when the wrapper lost track of the driver's transaction state: it then refuses all SQL until the connection is replaced, since only a new connection has a known state.
      */
     private bool $quarantined = false;
 
@@ -119,7 +116,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     /**
      * Cache of prepared statements (StatementWrapper) keyed by SQL, for subclasses: the base prepare() neither reads nor fills it.
      *
-     * @var array [sql => StatementWrapper]
+     * @var array<string, StatementWrapper>
      */
     protected $cachedPreparedStatements = [];
 
@@ -217,6 +214,9 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     protected function setNestedTransactionCount(int $v): void
     {
+        if ($v === 0) {
+            $this->scopeIds = [];
+        }
         $this->nestedTransactionCount = $v;
     }
 
@@ -245,7 +245,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     /**
      * Whether the wrapper lost track of the driver's transaction state.
      *
-     * A quarantined wrapper refuses to begin or commit a transaction: replace the connection. It happens when the driver cannot report whether a transaction is open, or when a rollback fails and leaves the transaction open.
+     * Replace the connection after an inconclusive driver probe or a rollback that left a transaction open. Quarantined wrappers reject SQL, including execution of already prepared statements.
      *
      * @return bool
      */
@@ -268,6 +268,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
         if ($this->nestedTransactionCount > 0) {
             $this->assertTransactionStillOpen('begin a nested transaction');
             $this->nestedTransactionCount++;
+            unset($this->scopeIds[$this->nestedTransactionCount]);
 
             return true;
         }
@@ -275,11 +276,10 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
         if (!$this->connection->beginTransaction()) {
             return false;
         }
-        if ($this->isInDebugMode()) {
-            $this->log('Begin transaction');
-        }
         $this->isUncommitable = false;
         $this->nestedTransactionCount = 1;
+        $this->scopeIds = [];
+        $this->logTransaction('Begin transaction');
 
         return true;
     }
@@ -323,10 +323,8 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
 
             return false;
         }
-        if ($this->isInDebugMode()) {
-            $this->log('Commit transaction');
-        }
         $this->nestedTransactionCount = 0;
+        $this->logTransaction('Commit transaction');
 
         return true;
     }
@@ -354,9 +352,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
         if (!$this->rollBackDriverTransaction()) {
             return false;
         }
-        if ($this->isInDebugMode()) {
-            $this->log('Rollback transaction');
-        }
+        $this->logTransaction('Rollback transaction');
 
         return true;
     }
@@ -378,49 +374,55 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
         if (!$this->rollBackDriverTransaction()) {
             return false;
         }
-        if ($this->isInDebugMode()) {
-            $this->log('Rollback transaction');
-        }
+        $this->logTransaction('Rollback transaction');
 
         return true;
     }
 
     /**
-     * Runs the callable in a transaction scope: commits the scope when the callable returns, and rolls it back, with any scope the callable left open in it, when the callable throws.
+     * Runs the callable in a transaction scope of its own: commits the scope when the callable returns, and rolls it back, with any scope the callable left open in it, when the callable throws.
      *
-     * The scope belongs to this call. If the wrapper loses the transaction while the callable runs, this call commits or rolls back nothing afterwards, not even a scope the callable opened since. A failed rollback does not replace the callable's error: it is logged as a warning.
+     * The callable may close its own scope, and then this call commits nothing. It must not leave a nested scope open: this call then rolls back its scope and the ones left in it, and throws. A scope the callable opens at the same depth after closing its own is not this call's, and neither is anything after the wrapper lost the transaction: this call then commits or rolls back nothing, and throws a TransactionLostException if the callable returned. A failed rollback does not replace the callable's error: it is logged as a warning.
      *
-     * @param callable $callable A callable to be wrapped in a transaction
+     * @template TResult
      *
-     * @throws \Propel\Runtime\Connection\Exception\ConnectionException When the transaction cannot begin or commit, or was lost while the callable ran.
+     * @param callable(): TResult $callable
+     *
+     * @throws \Propel\Runtime\Connection\Exception\ConnectionException When the transaction cannot begin or commit, the callable left a nested scope open, or the transaction was lost or replaced while the callable ran.
      * @throws Throwable The callable's error, after its scope was rolled back.
      *
-     * @return mixed Returns the result of the callable.
+     * @return TResult
      */
-    public function transaction(callable $callable)
+    #[Override]
+    public function transaction(callable $callable): mixed
     {
         if (!$this->beginTransaction()) {
             throw new ConnectionException(sprintf('Could not begin a transaction on %s.', $this->describeConnection()));
         }
-        $epoch = $this->transactionEpoch;
         $depth = $this->nestedTransactionCount;
+        $scopeId = ++$this->nextScopeId;
+        $this->scopeIds[$depth] = $scopeId;
 
         try {
             $result = $callable();
 
-            if ($this->transactionEpoch !== $epoch) {
-                throw new TransactionLostException(sprintf('The transaction on %s was lost while the callback ran, so this call committed nothing: the work done in it may or may not have been committed.', $this->describeConnection()));
+            if (!$this->ownsScope($depth, $scopeId)) {
+                throw new TransactionLostException(sprintf('The callback lost ownership of its transaction on %s. The commit outcome is unknown.', $this->describeConnection()));
             }
-            // A callable that closed this scope itself leaves nothing to commit: a commit now would close the caller's scope.
-            if ($this->nestedTransactionCount >= $depth && !$this->commit()) {
+            if ($this->nestedTransactionCount > $depth) {
+                throw new ConnectionException(sprintf('The callback left nested transactions open on %s.', $this->describeConnection()));
+            }
+            if ($this->nestedTransactionCount === $depth && !$this->commit()) {
                 throw new ConnectionException(sprintf('Could not commit the transaction on %s.', $this->describeConnection()));
             }
 
             return $result;
         } catch (Throwable $e) {
-            $this->rollBackScope($epoch, $depth);
+            $this->rollBackScope($depth, $scopeId);
 
             throw $e;
+        } finally {
+            unset($this->scopeIds[$depth]);
         }
     }
 
@@ -436,13 +438,15 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     }
 
     /**
-     * @param string $operation
+     * Throws when the wrapper is quarantined. Public so that the statements it prepared refuse to run as well.
      *
-     * @throws \Propel\Runtime\Connection\Exception\TransactionLostException
+     * @param string $operation What the caller was about to do, for the message.
+     *
+     * @throws \Propel\Runtime\Connection\Exception\TransactionLostException When the wrapper is quarantined.
      *
      * @return void
      */
-    private function assertNotQuarantined(string $operation): void
+    public function assertNotQuarantined(string $operation): void
     {
         if ($this->quarantined) {
             throw new TransactionLostException(sprintf('Cannot %s on %s: it lost track of its transaction state, so it must be replaced.', $operation, $this->describeConnection()));
@@ -545,30 +549,45 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     }
 
     /**
-     * Rolls back the scope transaction() opened at $depth, and the scopes the callable left open in it, unless the transaction was lost since $epoch.
-     *
-     * @param int $epoch
-     * @param int $depth
-     *
+     * @return bool
+     */
+    private function ownsScope(int $depth, int $scopeId): bool
+    {
+        return ($this->scopeIds[$depth] ?? null) === $scopeId;
+    }
+
+    /**
      * @return void
      */
-    private function rollBackScope(int $epoch, int $depth): void
+    private function rollBackScope(int $depth, int $scopeId): void
     {
-        while ($this->transactionEpoch === $epoch && $this->nestedTransactionCount >= $depth) {
+        while ($this->nestedTransactionCount >= $depth && $this->ownsScope($depth, $scopeId)) {
             $depthBefore = $this->nestedTransactionCount;
-
             try {
-                $rolledBack = $this->rollBack();
+                if (!$this->rollBack() || $this->nestedTransactionCount >= $depthBefore) {
+                    throw new ConnectionException('Rollback did not close the scope.');
+                }
             } catch (Throwable $e) {
-                $this->getLogger()->warning(sprintf('Rolling back the transaction on %s failed: %s', $this->describeConnection(), $e->getMessage()), ['exception' => $e]);
+                $this->logTransaction('Rolling back the transaction failed', $e);
 
                 return;
             }
-            if (!$rolledBack || $this->nestedTransactionCount >= $depthBefore) {
-                $this->getLogger()->warning(sprintf('Rolling back the transaction on %s failed.', $this->describeConnection()));
+        }
+    }
 
-                return;
+    /**
+     * @return void
+     */
+    private function logTransaction(string $message, ?Throwable $failure = null): void
+    {
+        try {
+            if ($failure !== null) {
+                $this->getLogger()->warning(sprintf('%s on %s: %s', $message, $this->describeConnection(), $failure->getMessage()), ['exception' => $failure]);
+            } elseif ($this->isInDebugMode()) {
+                $this->log($message);
             }
+        } catch (Throwable) {
+            // Diagnostics must never change a transaction outcome or mask the original exception.
         }
     }
 
@@ -588,7 +607,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
     {
         $this->nestedTransactionCount = 0;
         $this->isUncommitable = false;
-        $this->transactionEpoch++;
+        $this->scopeIds = [];
         $this->onTransactionStateLost();
     }
 
@@ -686,6 +705,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     public function prepare(string $statement, array $driverOptions = [])
     {
+        $this->assertNotQuarantined('prepare a statement');
         $statementWrapper = $this->createStatementWrapper($statement);
         $statementWrapper->prepare($driverOptions);
 
@@ -701,6 +721,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     public function exec($statement): int
     {
+        $this->assertNotQuarantined('execute SQL');
         if ($this->isInDebugMode()) {
             /** @var callable $callback */
             $callback = [$this->connection, 'exec'];
@@ -724,6 +745,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     public function query(string $statement): DataFetcherInterface
     {
+        $this->assertNotQuarantined('query');
         $statementWrapper = $this->createStatementWrapper($statement);
 
         return $statementWrapper->query();
@@ -738,8 +760,6 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      * @param callable $callback
      * @param array|null $args
      * @param string $sqlForLog Logged SQL query
-     *
-     * @throws PDOException
      *
      * @return mixed
      */
@@ -986,7 +1006,7 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
         do {
             $callingMethod = $backtrace[$i]['function'];
             $i++;
-        } while (in_array($callingMethod, ['log', 'callUserFunctionWithLogging'], true) && $i < $stackSize);
+        } while (in_array($callingMethod, ['log', 'logTransaction', 'callUserFunctionWithLogging'], true) && $i < $stackSize);
 
         if (!$msg || !$this->isLogEnabledForMethod($callingMethod)) {
             return;
@@ -1005,9 +1025,14 @@ class ConnectionWrapper implements ConnectionInterface, LoggerAwareInterface
      */
     public function __call(string $method, $args)
     {
+        $this->assertNotQuarantined($method);
+
         return $this->connection->$method(...$args);
     }
 
+    /**
+     * @return bool
+     */
     public function createFunction(
         string $functionName,
         callable $callback,
