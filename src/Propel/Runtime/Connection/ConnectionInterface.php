@@ -211,6 +211,7 @@ interface ConnectionInterface
      * Register a user-defined SQLite function on the underlying connection.
      *
      * @throws \Propel\Runtime\Exception\LogicException When the connection is not SQLite-backed.
+     * @throws \Error When the driver takes no callback functions: Swoole's SQLite driver, since Swoole 6.3.3.
      */
     public function createFunction(
         string $functionName,

@@ -44,6 +44,24 @@ class SluggableBehaviorTest extends BookstoreTestBase
     }
 
     /**
+     * makeSlugUnique() asks with REGEXP. SQLite has it only when the driver takes callback functions, and Swoole's driver refuses them since 6.3.3 (see SqliteAdapter::initConnection()).
+     *
+     * @return void
+     */
+    private function skipWithoutRegexp(): void
+    {
+        if (!$this->runningOnSQLite() || !extension_loaded('swoole')) {
+            return;
+        }
+
+        try {
+            $this->con->query("SELECT 'a' REGEXP 'a'");
+        } catch (Exception $e) {
+            $this->markTestSkipped("Swoole's SQLite driver has no REGEXP: " . $e->getMessage());
+        }
+    }
+
+    /**
      * @return void
      */
     public function testParameters()
@@ -165,6 +183,7 @@ class SluggableBehaviorTest extends BookstoreTestBase
      */
     public function testObjectMakeSlugUnique()
     {
+        $this->skipWithoutRegexp();
         Table13Query::create()->deleteAll();
         $t = new TestableTable13();
         $this->assertEquals('', $t->makeSlugUnique(''), 'makeSlugUnique() returns the input slug when the input is empty');
@@ -187,6 +206,7 @@ class SluggableBehaviorTest extends BookstoreTestBase
      */
     public function testObjectCreateSlug()
     {
+        $this->skipWithoutRegexp();
         Table13Query::create()->deleteAll();
         $t = new TestableTable13();
         $this->assertEquals('n-a', $t->createSlug(), 'createSlug() returns n-a for an empty object');
@@ -215,6 +235,7 @@ class SluggableBehaviorTest extends BookstoreTestBase
      */
     public function testObjectPreSave()
     {
+        $this->skipWithoutRegexp();
         Table14Query::create()->deleteAll();
         $t = new Table14();
         $t->save();
@@ -371,6 +392,7 @@ class SluggableBehaviorTest extends BookstoreTestBase
      */
     public function testNumberOfQueriesForMakeUniqSlug()
     {
+        $this->skipWithoutRegexp();
         Table13Query::create()->deleteAll();
         $con = Propel::getServiceContainer()->getConnection(Table13TableMap::DATABASE_NAME);
         $adapter = Propel::getAdapter(Table13TableMap::DATABASE_NAME);
@@ -396,6 +418,7 @@ class SluggableBehaviorTest extends BookstoreTestBase
      */
     public function testSlugRegexp()
     {
+        $this->skipWithoutRegexp();
         Table13Query::create()->deleteAll();
         $con = Propel::getServiceContainer()->getConnection(Table13TableMap::DATABASE_NAME);
 

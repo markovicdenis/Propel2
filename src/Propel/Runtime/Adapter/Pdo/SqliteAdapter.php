@@ -8,11 +8,13 @@
 
 namespace Propel\Runtime\Adapter\Pdo;
 
+use Error;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\ActiveQuery\Lock;
 use Propel\Runtime\Adapter\SqlAdapterInterface;
 use Propel\Runtime\Connection\ConnectionInterface;
 
+use function extension_loaded;
 use function sprintf;
 
 /**
@@ -49,6 +51,8 @@ class SqliteAdapter extends PdoAdapter implements SqlAdapterInterface
      * @param \Propel\Runtime\Connection\ConnectionInterface $con
      * @param array $settings
      *
+     * @throws \Error
+     *
      * @return void
      */
     public function initConnection(ConnectionInterface $con, array $settings): void
@@ -56,12 +60,18 @@ class SqliteAdapter extends PdoAdapter implements SqlAdapterInterface
         $con->query('PRAGMA foreign_keys = ON');
         parent::initConnection($con, $settings);
 
-        //add regex support
-        $con->createFunction('regexp', function ($pattern, $value) {
-            mb_regex_encoding('UTF-8');
+        // Adds REGEXP. Swoole replaces PHP's SQLite driver with its own and refuses callback functions on it since 6.3.3: the connection stays usable there, only a REGEXP condition fails.
+        try {
+            $con->createFunction('regexp', function ($pattern, $value) {
+                mb_regex_encoding('UTF-8');
 
-            return (mb_ereg($pattern, $value) !== false) ? 1 : 0;
-        });
+                return (mb_ereg($pattern, $value) !== false) ? 1 : 0;
+            });
+        } catch (Error $e) {
+            if (!extension_loaded('swoole')) {
+                throw $e;
+            }
+        }
     }
 
     /**
