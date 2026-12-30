@@ -12,7 +12,11 @@ use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Propel\Generator\Exception\EngineException;
 use Propel\Generator\Model\Column;
+use Propel\Generator\Model\Database;
 use Propel\Generator\Model\PropelTypes;
+use Propel\Generator\Platform\PgsqlPlatform;
+use Propel\Generator\Platform\PlatformInterface;
+use Propel\Generator\Platform\SqlitePlatform;
 
 /**
  * Tests for package handling.
@@ -588,6 +592,32 @@ class ColumnTest extends ModelTestCase
         $this->assertSame('string', $column->getPhpType());
         $this->assertTrue($column->isPhpPrimitiveType());
         $this->assertTrue($column->isTemporalType());
+    }
+
+    /**
+     * @return iterable<string, array{string, string, PlatformInterface, bool}>
+     */
+    public static function provideTimestampTypes(): iterable
+    {
+        yield 'timestamptz' => ['TIMESTAMP', 'timestamptz', new PgsqlPlatform(), true];
+        yield 'written out, with a precision' => ['DATETIME', 'TIMESTAMP(3) WITH TIME ZONE', new PgsqlPlatform(), true];
+        yield 'without a zone' => ['TIMESTAMP', 'timestamp without time zone', new PgsqlPlatform(), false];
+        yield 'the default type' => ['TIMESTAMP', 'TIMESTAMP', new PgsqlPlatform(), false];
+        yield 'a time of day' => ['TIME', 'timetz', new PgsqlPlatform(), false];
+        yield 'another database' => ['TIMESTAMP', 'TIMESTAMP WITH TIME ZONE', new SqlitePlatform(), false];
+    }
+
+    /**
+     * @return void
+     */
+    #[DataProvider('provideTimestampTypes')]
+    public function testATimestampWithTimeZoneIsKnownByItsSqlType(string $type, string $sqlType, PlatformInterface $platform, bool $expected): void
+    {
+        $database = new Database('zones', $platform);
+        $table = $database->addTable(['name' => 'offer']);
+        $column = $table->addColumn(['name' => 'starts_at', 'type' => $type, 'sqlType' => $sqlType]);
+
+        $this->assertSame($expected, $column->isTimestampWithTimeZone());
     }
 
     public static function provideMappingTemporalTypes()

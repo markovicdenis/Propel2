@@ -13,12 +13,15 @@ use InvalidArgumentException;
 use PDO;
 use Propel\Generator\Exception\EngineException;
 use Propel\Generator\Platform\MysqlPlatform;
+use Propel\Generator\Platform\PgsqlPlatform;
 use Propel\Generator\Platform\PlatformInterface;
 
 use function count;
 use function in_array;
 use function is_string;
+use function preg_match;
 use function sprintf;
+use function trim;
 
 /**
  * A class for holding data about a column used in an application.
@@ -1411,6 +1414,18 @@ class Column extends MappingModel
     public function isTemporalType(): bool
     {
         return PropelTypes::isTemporalType($this->getType());
+    }
+
+    /**
+     * Returns whether the database keeps the moment of this column's dates and not only their clock time: PostgreSQL's `timestamptz`.
+     *
+     * @return bool
+     */
+    public function isTimestampWithTimeZone(): bool
+    {
+        return in_array($this->getType(), [PropelTypes::TIMESTAMP, PropelTypes::DATETIME], true)
+            && $this->getPlatform() instanceof PgsqlPlatform
+            && preg_match('/^timestamp(tz\b|\b.*\bwith time zone\b)/i', trim($this->getSqlType())) === 1;
     }
 
     /**

@@ -2292,6 +2292,19 @@ abstract class " . $this->getUnqualifiedClassName() . $parentClass . ' implement
             default => 'Y-m-d H:i:s.u',
         };
 
+        if ($col->isTimestampWithTimeZone()) {
+            // The same clock time in another zone is another moment.
+            $format = 'U.u';
+            $dateTimeClassName = '\\' . ltrim($dateTimeClass, '\\');
+            $script .= "
+        // The column keeps the moment: the date moves to PHP's time zone, so that its clock time means the same in toArray() and for the dates read from the database.
+        \$v = PropelDateTime::newInstance(\$v, null, '$dateTimeClass');
+        if (\$v !== null) {
+            \$v = $dateTimeClassName::createFromInterface(\$v)->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+        }
+";
+        }
+
         $def = $col->getDefaultValue();
         if ($def !== null && !$def->isExpression()) {
             $defaultValue = $this->getDefaultValueString($col);
@@ -7641,7 +7654,7 @@ $initialize
         }
 
         if ($column->isTemporalType()) {
-            return $accessValueStatement . " ? " . $accessValueStatement . "->format('" . $this->getPlatform()->getTimeStampFormatter() . "') : null";
+            return $accessValueStatement . " ? " . $accessValueStatement . "->format('" . $this->getPlatform()->getTimeStampFormatter() . ($column->isTimestampWithTimeZone() ? ' O' : '') . "') : null";
         }
 
         return $accessValueStatement;
